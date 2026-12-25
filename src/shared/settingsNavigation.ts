@@ -96,7 +96,8 @@ export const SETTINGS_NAVIGATION_ITEMS: SettingsNavigationItem[] = [
     icon: 'lucide:gauge',
     position: 0,
     groupKey: 'overview',
-    keywords: ['overview', 'dashboard', 'usage', 'settings', '控制台', '设置中心', '用量']
+    keywords: ['overview', 'dashboard', 'usage', 'settings', '控制台', '设置中心', '用量'],
+    hiddenInSidebar: true
   },
   {
     routeName: 'settings-common',
@@ -123,16 +124,17 @@ export const SETTINGS_NAVIGATION_ITEMS: SettingsNavigationItem[] = [
     icon: 'lucide:folders',
     position: 3.25,
     groupKey: 'setup',
-    keywords: ['environment', 'workspace', 'folder', 'project', '环境', '工作区', '目录']
+    keywords: ['environment', 'workspace', 'folder', 'project', '环境', '工作区', '目录'],
+    hiddenInSidebar: true
   },
   {
     routeName: 'settings-provider',
     path: '/provider/:providerId?',
     titleKey: 'routes.settings-provider',
     icon: 'lucide:cloud-cog',
-    position: 3,
+    position: 0.5,
     groupKey: 'models',
-    keywords: ['provider', 'model', 'llm', 'openai', 'anthropic', '服务商', '模型']
+    keywords: ['provider', 'model', 'llm', 'openai', 'anthropic', 'deepseek', '服务商', '模型']
   },
   {
     routeName: 'settings-deepchat-agents',
@@ -141,7 +143,8 @@ export const SETTINGS_NAVIGATION_ITEMS: SettingsNavigationItem[] = [
     icon: 'lucide:bot',
     position: 3.5,
     groupKey: 'models',
-    keywords: ['agent', 'agents', 'deepchat', '智能体', 'agent']
+    keywords: ['agent', 'agents', 'deepchat', '智能体', 'agent'],
+    hiddenInSidebar: true
   },
   {
     routeName: 'settings-acp',
@@ -150,7 +153,8 @@ export const SETTINGS_NAVIGATION_ITEMS: SettingsNavigationItem[] = [
     icon: 'lucide:shield-check',
     position: 4,
     groupKey: 'models',
-    keywords: ['acp', 'agent client protocol']
+    keywords: ['acp', 'agent client protocol'],
+    hiddenInSidebar: true
   },
   {
     routeName: 'settings-dashboard',
@@ -189,7 +193,8 @@ export const SETTINGS_NAVIGATION_ITEMS: SettingsNavigationItem[] = [
     icon: 'lucide:hammer',
     position: 5.15,
     groupKey: 'tools',
-    keywords: ['toolchain', 'node', 'uv', 'runtime', 'npx', 'uvx', '运行时', '工具链']
+    keywords: ['toolchain', 'node', 'uv', 'runtime', 'npx', 'uvx', '运行时', '工具链'],
+    hiddenInSidebar: true
   },
   {
     routeName: 'settings-remote',
@@ -208,7 +213,8 @@ export const SETTINGS_NAVIGATION_ITEMS: SettingsNavigationItem[] = [
     icon: 'lucide:bell',
     position: 5.5,
     groupKey: 'tools',
-    keywords: ['notification', 'hook', 'webhook', '通知']
+    keywords: ['notification', 'hook', 'webhook', '通知'],
+    hiddenInSidebar: true
   },
   {
     routeName: 'settings-scheduled-tasks',
@@ -230,7 +236,8 @@ export const SETTINGS_NAVIGATION_ITEMS: SettingsNavigationItem[] = [
       '计划',
       '定时任务',
       '任务调度'
-    ]
+    ],
+    hiddenInSidebar: true
   },
   {
     routeName: 'settings-plugins',
@@ -250,7 +257,8 @@ export const SETTINGS_NAVIGATION_ITEMS: SettingsNavigationItem[] = [
     icon: 'lucide:book-open-text',
     position: 7,
     groupKey: 'knowledge',
-    keywords: ['prompt', 'system prompt', '提示词']
+    keywords: ['prompt', 'system prompt', '提示词'],
+    hiddenInSidebar: true
   },
   {
     routeName: 'settings-memory',
@@ -259,7 +267,8 @@ export const SETTINGS_NAVIGATION_ITEMS: SettingsNavigationItem[] = [
     icon: 'lucide:brain',
     position: 7.5,
     groupKey: 'knowledge',
-    keywords: ['memory', 'memories', 'persona', 'recall', '记忆', '长期记忆', '人格']
+    keywords: ['memory', 'memories', 'persona', 'recall', '记忆', '长期记忆', '人格'],
+    hiddenInSidebar: true
   },
   {
     routeName: 'settings-knowledge-base',

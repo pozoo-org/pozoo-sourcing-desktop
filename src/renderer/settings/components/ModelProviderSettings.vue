@@ -194,9 +194,8 @@
           >
             <span class="flex items-center gap-2">
               <Icon icon="lucide:layout-grid" class="w-4 h-4 text-muted-foreground" />
-              <span class="text-sm font-medium">{{ t('settings.provider.browseAll') }}</span>
+              <span class="text-sm font-medium">Model Directory</span>
             </span>
-            <span class="text-xs text-muted-foreground">{{ catalogProviders.length }}</span>
           </DcButton>
           <DcButton
             data-testid="provider-add-button"
@@ -219,7 +218,7 @@
         @created="handleProviderAdded"
       />
       <ProviderCatalog
-        v-else-if="showCatalog"
+        v-else-if="showCatalog || !activeProvider"
         class="flex-1"
         @select="handleCatalogSelect"
         @add-custom="openAddProviderFlow"
@@ -577,10 +576,16 @@ const filterProviders = (providers: LLM_PROVIDER[]) => {
 }
 
 const configuredList = computed(() =>
-  filterProviders(providerStore.configuredProviders.filter((provider) => provider.id !== 'acp'))
+  filterProviders(
+    providerStore.configuredProviders.filter(
+      (provider) => provider.id !== 'acp' && provider.id !== 'magpie'
+    )
+  )
 )
 const catalogProviders = computed(() =>
-  providerStore.sortedProviders.filter((provider) => provider.id !== 'acp')
+  providerStore.sortedProviders.filter(
+    (provider) => provider.id !== 'acp' && provider.id !== 'magpie'
+  )
 )
 const guideCandidateProviders = computed(() =>
   configuredList.value.length > 0 ? configuredList.value : catalogProviders.value

@@ -164,6 +164,9 @@ export async function startMainProcess(
     })
 
     await splashWindow.close()
+    setTimeout(() => {
+      whatsappSplitManager.prewarm()
+    }, 2500)
     return mainProcess
   } catch (error) {
     await splashWindow.close()

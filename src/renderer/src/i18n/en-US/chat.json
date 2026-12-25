@@ -14,7 +14,7 @@
   },
   "input": {
     "suggestions": "Suggestions",
-    "placeholder": "Describe the product you want to source, {'@'} to attach local specs/BOM, / for commands",
+    "placeholder": "Describe the product you want to source, or attach a spec sheet / BOM…",
     "fileArea": "File Area",
     "inputArea": "Input Area",
     "functionSwitch": "Function Switch",

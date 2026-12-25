@@ -6,97 +6,36 @@
       class="window-sidebar-shell flex flex-col h-full shrink-0 overflow-hidden window-drag-region transition-[width] duration-[var(--dc-motion-fast)] ease-[var(--dc-ease-out-express)] motion-reduce:transition-none"
       :class="collapsed ? 'w-12' : 'w-[264px]'"
     >
-      <div class="window-no-drag-region min-h-0 shrink overflow-y-auto px-2 pb-2 pt-3">
-        <div class="flex items-center gap-1">
-          <DropdownMenu>
-            <DropdownMenuTrigger as-child>
-              <DcButton
-                data-testid="sidebar-agent-selector"
-                :data-selected-agent-id="sidebarSelectedAgentId ?? '__all__'"
-                variant="ghost"
-                :label="selectedAgentName"
-                :tooltip="selectedAgentName"
-                :tooltip-delay-duration="200"
-                tooltip-side="right"
-                class="h-8 min-w-0 flex-1 justify-start gap-2 px-2 has-[>svg]:px-2"
-              >
-                <AgentAvatar
-                  v-if="sidebarSelectedAgent"
-                  :agent="sidebarSelectedAgent"
-                  class-name="size-4 shrink-0"
-                />
-                <Icon v-else icon="lucide:layers" class="size-4 shrink-0 text-muted-foreground" />
-                <span
-                  v-if="!collapsed"
-                  class="min-w-0 flex-1 truncate text-left text-sm font-medium"
-                >
-                  {{ selectedAgentName }}
-                </span>
-                <Icon
-                  v-if="!collapsed"
-                  icon="lucide:chevron-down"
-                  class="size-3 text-muted-foreground"
-                />
-              </DcButton>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent
-              data-testid="sidebar-agent-menu"
-              side="bottom"
-              :avoid-collisions="false"
-              align="start"
-              :collision-padding="8"
-              class="w-60"
-            >
-              <DropdownMenuItem
-                data-testid="sidebar-agent-all-button"
-                role="menuitemradio"
-                :aria-checked="sidebarSelectedAgentId === null"
-                data-agent-id="__all__"
-                :data-selected="String(sidebarSelectedAgentId === null)"
-                class="gap-2"
-                @select="handleAgentSelect(null)"
-              >
-                <Icon icon="lucide:layers" class="size-4" />
-                <span class="flex-1">{{ t('chat.sidebar.allAgents') }}</span>
-                <Icon v-if="sidebarSelectedAgentId === null" icon="lucide:check" class="size-4" />
-              </DropdownMenuItem>
-              <DropdownMenuSeparator />
-              <DropdownMenuItem
-                v-for="agent in agentStore.enabledAgents"
-                :key="agent.id"
-                data-testid="sidebar-agent-button"
-                role="menuitemradio"
-                :aria-checked="sidebarSelectedAgentId === agent.id"
-                :data-agent-id="agent.id"
-                :data-agent-type="agent.agentType ?? agent.type"
-                :data-selected="String(sidebarSelectedAgentId === agent.id)"
-                class="gap-2"
-                @select="handleAgentSelect(agent.id)"
-              >
-                <AgentAvatar :agent="agent" class-name="size-4" />
-                <span class="min-w-0 flex-1 truncate">{{ agent.name }}</span>
-                <Icon
-                  v-if="sidebarSelectedAgentId === agent.id"
-                  icon="lucide:check"
-                  class="size-4"
-                />
-              </DropdownMenuItem>
-            </DropdownMenuContent>
-          </DropdownMenu>
+      <div class="window-no-drag-region min-h-0 shrink overflow-y-auto px-2.5 pb-2 pt-3">
+        <div
+          class="flex h-8 items-center gap-2.5 px-1.5"
+          :class="collapsed ? 'justify-center px-0' : ''"
+        >
+          <img
+            src="@/assets/logo.png"
+            alt="Pozoo"
+            class="size-6 shrink-0 rounded-md object-contain"
+          />
+          <span
+            v-if="!collapsed"
+            class="text-[15px] font-semibold tracking-[-0.025em] text-foreground"
+          >
+            Pozoo
+          </span>
         </div>
-        <div class="mt-2 flex flex-col gap-1">
+        <div class="mt-3 flex flex-col gap-1.5">
           <DcButton
             data-testid="app-new-chat-button"
-            variant="outline"
-            icon="lucide:square-pen"
-            :label="t('common.newChat')"
-            :tooltip="collapsed ? t('common.newChat') : undefined"
+            variant="default"
+            icon="lucide:plus"
+            label="New Sourcing"
+            :tooltip="collapsed ? 'New Sourcing' : undefined"
             :tooltip-delay-duration="200"
             tooltip-side="right"
-            class="h-8 justify-start bg-card px-2 text-sm font-medium has-[>svg]:px-2"
+            class="h-8 justify-start px-2.5 text-sm font-medium has-[>svg]:px-2.5 active:scale-[0.98] transition-transform"
             @click="handleNewChat"
           >
-            <span v-if="!collapsed">{{ t('common.newChat') }}</span>
+            <span v-if="!collapsed">New Sourcing</span>
           </DcButton>
           <DcButton
             data-testid="app-search-command-button"
@@ -107,7 +46,7 @@
             :tooltip-delay-duration="200"
             :title="t('chat.spotlight.placeholder')"
             tooltip-side="right"
-            class="h-8 justify-start px-2 has-[>svg]:px-2 text-sm font-normal"
+            class="h-8 justify-start px-2.5 has-[>svg]:px-2.5 text-sm font-normal text-muted-foreground hover:text-foreground"
             :active="spotlightStore.open"
             @click="spotlightStore.toggleSpotlight()"
           >
@@ -266,6 +205,7 @@
           </div>
 
           <div
+            v-if="workspaceGroups.length > 0"
             class="flex items-center justify-between gap-2 px-2 pb-1"
             :class="
               pinnedSessions.length > 0 || chatSectionGroup
@@ -575,70 +515,34 @@
         </div>
       </div>
       <div
-        class="window-no-drag-region mt-auto flex shrink-0 flex-col gap-1 border-t border-border/60 px-2 py-2"
+        class="window-no-drag-region mt-auto flex shrink-0 flex-col gap-1 border-t border-border/70 px-2.5 py-2.5"
       >
         <DcButton
           data-testid="pozoo-sidebar-whatsapp-button"
           variant="ghost"
           icon="lucide:message-circle"
           label="WhatsApp"
-          tooltip="WhatsApp · Direct Factory Chat"
+          tooltip="WhatsApp"
           :tooltip-delay-duration="200"
           tooltip-side="right"
           :active="whatsappStore.isOpen"
-          class="h-8 w-full justify-start px-2 has-[>svg]:px-2 text-sm font-medium transition-colors"
+          class="h-8.5 w-full justify-start px-2.5 has-[>svg]:px-2.5 text-sm font-medium transition-colors"
           :class="
             whatsappStore.isOpen
-              ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-400'
-              : 'text-emerald-700 hover:bg-emerald-500/10 dark:text-emerald-400'
+              ? 'bg-[#128C4A]/14 text-[#0E4430] dark:bg-[#25D366]/15 dark:text-[#25D366]'
+              : 'text-[#128C4A] hover:bg-[#128C4A]/10 dark:text-[#25D366]'
           "
-          icon-class="text-emerald-600 dark:text-emerald-400"
+          icon-class="text-[#128C4A] dark:text-[#25D366]"
           @click="whatsappStore.toggle()"
         >
           <template v-if="!collapsed">
             <span>WhatsApp</span>
             <span
-              class="ml-auto inline-flex items-center gap-1 rounded-full px-1.5 py-0.5 text-[10px] font-medium"
-              :class="
-                whatsappStore.isOpen
-                  ? 'bg-emerald-600 text-white'
-                  : 'bg-emerald-500/12 text-emerald-700 dark:text-emerald-300'
-              "
-            >
-              {{ whatsappStore.isOpen ? 'ON' : 'Web' }}
-            </span>
+              v-if="whatsappStore.isOpen"
+              class="ms-auto inline-block size-2 rounded-full bg-[#25D366]"
+              aria-hidden="true"
+            />
           </template>
-        </DcButton>
-        <DcButton
-          data-testid="app-plugins-button"
-          variant="ghost"
-          icon="lucide:blocks"
-          :label="t('routes.plugins')"
-          :tooltip="collapsed ? t('routes.plugins') : undefined"
-          :tooltip-delay-duration="200"
-          tooltip-side="right"
-          :active="pluginsRouteActive"
-          class="h-8 w-full justify-start px-2 has-[>svg]:px-2 text-sm font-normal"
-          @click="openPlugins"
-        >
-          <span v-if="!collapsed">{{ t('routes.plugins') }}</span>
-        </DcButton>
-        <DcButton
-          v-if="showRemoteControlButton"
-          data-testid="remote-control-button"
-          variant="ghost"
-          icon="lucide:monitor-cloud"
-          :tooltip="remoteControlTooltip"
-          :tooltip-delay-duration="200"
-          :title="remoteControlTooltip"
-          tooltip-side="right"
-          tooltip-content-class="whitespace-pre-line"
-          class="h-8 w-full justify-start px-2 has-[>svg]:px-2 text-sm font-normal"
-          :class="remoteControlButtonClass"
-          :icon-class="remoteControlIconClass"
-          @click="openRemoteSettings"
-        >
-          <span v-if="!collapsed">{{ t('routes.settings-remote') }}</span>
         </DcButton>
         <DcButton
           data-testid="window-sidebar-theme-toggle"
@@ -648,7 +552,7 @@
           :tooltip="collapsed ? `${t('chat.sidebar.themeToggle')} · ${themeModeLabel}` : undefined"
           :tooltip-delay-duration="200"
           tooltip-side="right"
-          class="h-8 w-full justify-start px-2 has-[>svg]:px-2 text-sm font-normal text-muted-foreground"
+          class="h-8 w-full justify-start px-2.5 has-[>svg]:px-2.5 text-sm font-normal text-muted-foreground hover:text-foreground"
           @click="themeStore.cycleTheme()"
         >
           <template v-if="!collapsed">
@@ -778,16 +682,13 @@ import {
 import {
   DropdownMenu,
   DropdownMenuContent,
-  DropdownMenuItem,
   DropdownMenuSeparator,
   DropdownMenuTrigger
 } from '@shadcn/components/ui/dropdown-menu'
 import { createSettingsClient } from '@api/SettingsClient'
-import { useAgentStore } from '@/stores/ui/agent'
 import { useProjectStore } from '@/stores/ui/project'
 import { useSessionStore, type SessionGroup, type UISession } from '@/stores/ui/session'
 import { useSpotlightStore } from '@/stores/ui/spotlight'
-import { usePluginCatalogStore } from '@/stores/pluginCatalog'
 import {
   CHAT_SECTION_GROUP_ID,
   useSidebarWorkspaceGroups
@@ -800,8 +701,6 @@ import { useSessionPinFlight } from '@/composables/sidebar/useSessionPinFlight'
 import { useSidebarSessionShortcuts } from '@/composables/sidebar/useSidebarSessionShortcuts'
 import { useProjectGroupReorder } from '@/composables/sidebar/useProjectGroupReorder'
 import { useSidebarWorkspaceActions } from '@/composables/sidebar/useSidebarWorkspaceActions'
-import { useSidebarRemoteControl } from '@/composables/sidebar/useSidebarRemoteControl'
-import AgentAvatar from './icons/AgentAvatar.vue'
 import WindowSideBarSessionItem from './WindowSideBarSessionItem.vue'
 import { useI18n } from 'vue-i18n'
 import { useSidebarStore } from '@/stores/ui/sidebar'
@@ -811,7 +710,6 @@ import { useThemeStore } from '@/stores/theme'
 const settingsClient = createSettingsClient()
 const { t } = useI18n()
 const router = useRouter()
-const agentStore = useAgentStore()
 const projectStore = useProjectStore()
 const sessionStore = useSessionStore()
 const chatSessionStore = useChatSessionStore()
@@ -819,7 +717,6 @@ const sidebarStore = useSidebarStore()
 const whatsappStore = useWhatsappStore()
 const spotlightStore = useSpotlightStore()
 const themeStore = useThemeStore()
-const pluginCatalogStore = usePluginCatalogStore()
 
 const themeIcon = computed(() => {
   switch (themeStore.themeMode) {
@@ -844,27 +741,7 @@ const themeModeLabel = computed(() => {
 })
 
 const collapsed = computed(() => sidebarStore.collapsed)
-const pluginsRouteActive = computed(() =>
-  String(router?.currentRoute?.value?.name ?? '').startsWith('plugins')
-)
-
-const sidebarSelectedAgentId = computed(() => agentStore.filterAgentId)
-
-const sidebarSelectedAgent = computed(() => {
-  if (sidebarSelectedAgentId.value === null) {
-    return undefined
-  }
-
-  if (agentStore.selectedAgent?.id === sidebarSelectedAgentId.value) {
-    return agentStore.selectedAgent
-  }
-
-  return agentStore.enabledAgents.find((agent) => agent.id === sidebarSelectedAgentId.value)
-})
-
-const selectedAgentName = computed(
-  () => sidebarSelectedAgent.value?.name ?? t('chat.sidebar.allAgents')
-)
+const sidebarSelectedAgentId = computed<string | null>(() => null)
 
 const sessionListRef = ref<HTMLElement | null>(null)
 const isProjectGroupDragging = ref(false)
@@ -878,14 +755,6 @@ const deleteDialogOpen = computed({
     }
   }
 })
-
-const {
-  showRemoteControlButton,
-  remoteControlTooltip,
-  remoteControlButtonClass,
-  remoteControlIconClass,
-  openRemoteSettings
-} = useSidebarRemoteControl({ pluginCatalogStore, settingsClient, router, t })
 
 const {
   pinFlightSessionId,
@@ -1097,10 +966,6 @@ const openWorkspaceSettings = () => {
   void settingsClient.openSettings({ routeName: 'settings-environments' })
 }
 
-const openPlugins = () => {
-  void router?.push({ name: 'plugins' })
-}
-
 const navigateToChat = async () => {
   if (!router) {
     return
@@ -1135,14 +1000,6 @@ const handleNewChatForWorkspaceGroup = async (group: SessionGroup) => {
     return
   }
   await handleNewChatForProject(getWorkspacePath(group))
-}
-
-const handleAgentSelect = (id: string | null) => {
-  if (collapsed.value) {
-    sidebarStore.setCollapsed(false)
-  }
-
-  agentStore.setFilterAgent(id)
 }
 
 const handleSessionClick = async (session: { id: string }) => {

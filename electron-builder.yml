@@ -88,12 +88,6 @@ electronLanguages:
   - ar
 win:
   executableName: PozooDesktop
-  extraResources:
-    - from: ./build/bundled-plugins/
-      to: app.asar.unpacked/plugins
-      filter:
-        - '*-${version}-win32-${arch}.dcplugin'
-        - '!deepchat-plugin-freefall-${version}-win32-${arch}.dcplugin'
 nsis:
   artifactName: ${name}-${version}-windows-${arch}.${ext}
   shortcutName: ${productName}
@@ -102,26 +96,10 @@ nsis:
   allowToChangeInstallationDirectory: true
   oneClick: false
   include: build/nsis-installer.nsh
-afterSign: scripts/notarize.js
-artifactBuildCompleted: scripts/notarize-dmg.js
 afterPack: scripts/afterPack.js
 mac:
   minimumSystemVersion: '14.0'
-  signIgnore:
-    - '/Contents/Helpers/DeepChat Freefall[.]app(?:/|$)'
-    - '/Contents/Resources/app[.]asar[.]unpacked/runtime/dim/native/[^/]+/deepchat-dim-host$'
-    - '/Contents/Resources/app[.]asar[.]unpacked/runtime/node/bin/node$'
   entitlementsInherit: build/entitlements.mac.plist
-  extraResources:
-    - from: ./build/bundled-plugins/
-      to: app.asar.unpacked/plugins
-      filter:
-        - '*-${version}-darwin-${arch}.dcplugin'
-        - '!deepchat-plugin-cua-${version}-darwin-${arch}.dcplugin'
-  extraFiles:
-    - from: ./build/managed-helpers/
-      to: Helpers
-      filter: ['DeepChat Freefall.app/**/*']
   extendInfo:
     - NSCameraUsageDescription: Application requests access to the device's camera.
     - NSMicrophoneUsageDescription: Application requests access to the device's microphone.
@@ -145,7 +123,7 @@ dmg:
       y: 213
       type: link
       path: /Applications
-  sign: true
+  sign: false
   writeUpdateInfo: false
 linux:
   extraResources:

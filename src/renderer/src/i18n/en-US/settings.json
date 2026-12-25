@@ -3202,7 +3202,7 @@
     "groups": {
       "overview": "Overview",
       "setup": "Setup",
-      "models": "Agent Settings",
+      "models": "Models & API",
       "tools": "Capability Extensions",
       "knowledge": "Knowledge",
       "system": "System"

@@ -12,6 +12,9 @@ jobs:
   build-win:
     if: github.event.inputs.platform == 'all' || github.event.inputs.platform == 'win' || github.event.inputs.platform == ''
     runs-on: windows-latest
+    env:
+      CSC_IDENTITY_AUTO_DISCOVERY: "false"
+      npm_config_engine_strict: "false"
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
@@ -19,19 +22,31 @@ jobs:
           version: 10.34.5
       - uses: actions/setup-node@v4
         with:
-          node-version: 24
+          node-version: "24"
           cache: pnpm
-      - run: pnpm install --frozen-lockfile
-      - run: pnpm run prebuild
-      - run: pnpm run build:win:x64
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile --config.engine-strict=false
+      - name: Generate assets and build bundles
+        run: |
+          pnpm run prebuild
+          pnpm run build
+          pnpm run installRuntime:duckdb:vss:win:x64
+      - name: Package Windows x64 installer
+        run: pnpm exec electron-builder --win --x64 --publish never
       - uses: actions/upload-artifact@v4
         with:
           name: pozoo-desktop-windows-x64
-          path: dist/*.exe
+          path: |
+            dist/*.exe
+            dist/*.blockmap
+          if-no-files-found: error
 
   build-mac:
     if: github.event.inputs.platform == 'all' || github.event.inputs.platform == 'mac' || github.event.inputs.platform == ''
     runs-on: macos-15
+    env:
+      CSC_IDENTITY_AUTO_DISCOVERY: "false"
+      npm_config_engine_strict: "false"
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
@@ -39,12 +54,36 @@ jobs:
           version: 10.34.5
       - uses: actions/setup-node@v4
         with:
-          node-version: 24
+          node-version: "24"
           cache: pnpm
-      - run: pnpm install --frozen-lockfile
-      - run: pnpm run prebuild
-      - run: pnpm run build:mac:arm64
+      - name: Generate Pozoo macOS .icns icon from build/icon.png
+        run: |
+          mkdir -p build/pozoo.iconset
+          sips -z 16 16     build/icon.png --out build/pozoo.iconset/icon_16x16.png
+          sips -z 32 32     build/icon.png --out build/pozoo.iconset/icon_16x16@2x.png
+          sips -z 32 32     build/icon.png --out build/pozoo.iconset/icon_32x32.png
+          sips -z 64 64     build/icon.png --out build/pozoo.iconset/icon_32x32@2x.png
+          sips -z 128 128   build/icon.png --out build/pozoo.iconset/icon_128x128.png
+          sips -z 256 256   build/icon.png --out build/pozoo.iconset/icon_128x128@2x.png
+          sips -z 256 256   build/icon.png --out build/pozoo.iconset/icon_256x256.png
+          sips -z 512 512   build/icon.png --out build/pozoo.iconset/icon_256x256@2x.png
+          sips -z 512 512   build/icon.png --out build/pozoo.iconset/icon_512x512.png
+          cp build/icon.png build/pozoo.iconset/icon_512x512@2x.png
+          iconutil -c icns build/pozoo.iconset -o build/icon.icns
+          rm -rf build/pozoo.iconset
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile --config.engine-strict=false
+      - name: Generate assets and build bundles
+        run: |
+          pnpm run prebuild
+          pnpm run build
+          pnpm run installRuntime:duckdb:vss:mac:arm64
+      - name: Package macOS arm64 DMG and ZIP
+        run: pnpm exec electron-builder --mac --arm64 --publish never
       - uses: actions/upload-artifact@v4
         with:
           name: pozoo-desktop-macos-arm64
-          path: dist/*.dmg
+          path: |
+            dist/*.dmg
+            dist/*.zip
+          if-no-files-found: error

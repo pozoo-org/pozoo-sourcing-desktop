@@ -599,7 +599,7 @@ onBeforeUnmount(() => {
             </div>
           </main>
 
-          <!-- Built-in Persistent WhatsApp Web Split-Pane (Electron WebContentsView Host) -->
+          <!-- Built-in Persistent WhatsApp Split-Pane (Electron WebContentsView Host) -->
           <aside
             v-if="whatsappStore.isOpen"
             data-testid="pozoo-whatsapp-split-pane"
@@ -613,14 +613,16 @@ onBeforeUnmount(() => {
                   class="inline-block size-2 shrink-0 rounded-full"
                   :class="whatsappStore.isLoading ? 'animate-pulse bg-amber-400' : 'bg-[#25D366]'"
                 />
-                <span class="truncate font-semibold text-foreground">WhatsApp</span>
+                <span class="truncate font-semibold tracking-[-0.01em] text-foreground"
+                  >WhatsApp</span
+                >
                 <span class="truncate text-[11px] text-muted-foreground">Direct Factory Chat</span>
               </div>
               <div class="flex shrink-0 items-center gap-1">
                 <button
                   type="button"
                   data-testid="pozoo-whatsapp-reload"
-                  title="Reload WhatsApp Web"
+                  title="Refresh WhatsApp"
                   class="inline-flex size-6 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
                   @click="whatsappStore.reload()"
                 >
@@ -633,7 +635,7 @@ onBeforeUnmount(() => {
                 <button
                   type="button"
                   data-testid="pozoo-whatsapp-close"
-                  title="Hide WhatsApp panel"
+                  title="Hide WhatsApp"
                   class="inline-flex size-6 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
                   @click="whatsappStore.setOpen(false)"
                 >
@@ -644,9 +646,9 @@ onBeforeUnmount(() => {
             <div
               ref="whatsappHostRef"
               data-testid="pozoo-whatsapp-host"
-              class="relative flex min-h-0 flex-1 items-center justify-center bg-[#0B141A] text-xs text-white/60"
+              class="relative flex min-h-0 flex-1 items-center justify-center bg-background text-xs text-muted-foreground"
             >
-              <span>Loading WhatsApp Web…</span>
+              <span>Connecting to WhatsApp…</span>
             </div>
           </aside>
         </div>

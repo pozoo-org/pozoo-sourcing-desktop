@@ -841,7 +841,12 @@ async function afterPack(context) {
   await packageLightOcrAssets(context)
   await validateNativeKitPrebuilds(context)
   await encodeMacVssExtension(context)
-  await packageDimAssets(context, getResourcesDir(context))
+  const dimDir = path.join(getResourcesDir(context), 'app.asar.unpacked', 'runtime', 'dim')
+  if (await pathExists(dimDir)) {
+    await packageDimAssets(context, getResourcesDir(context))
+  } else {
+    console.info('[afterPack] skipping optional DIM runtime (not bundled in Pozoo Desktop)')
+  }
 
   if (isLinux(targets)) {
     await afterPackLinux({ appOutDir })

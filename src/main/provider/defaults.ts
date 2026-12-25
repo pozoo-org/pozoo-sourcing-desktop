@@ -119,7 +119,7 @@ const PROVIDER_DEFAULTS: ProviderPreset[] = [
   {
     id: 'magpie',
     name: 'Magpie',
-    apiKey: 'magpie',
+    apiKey: '',
     baseUrl: 'http://127.0.0.1:3425/v1',
     websites: {
       official: 'https://usemagpie.ai/',
@@ -130,7 +130,7 @@ const PROVIDER_DEFAULTS: ProviderPreset[] = [
   },
   {
     id: 'deepseek',
-    name: 'Deepseek',
+    name: 'DeepSeek',
     apiType: 'deepseek',
     baseUrl: 'https://api.deepseek.com/v1',
     websites: {

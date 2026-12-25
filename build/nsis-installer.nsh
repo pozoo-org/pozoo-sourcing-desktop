@@ -71,8 +71,8 @@
       Your system: $1$\r$\n\
       App architecture: $3$\r$\n$\r$\n\
       Please download the correct version from:$\r$\n\
-      https://deepchat.thinkinai.xyz/"
-    ExecShell "open" "https://deepchat.thinkinai.xyz/"
+      https://pozoo-sourcing.shanechang.workers.dev"
+    ExecShell "open" "https://pozoo-sourcing.shanechang.workers.dev"
     Abort
   ${EndIf}
 

@@ -91,6 +91,7 @@ export class ProxyConfig {
       }
 
       await session.defaultSession.setProxy({ mode: 'system' })
+      await session.fromPartition('persist:whatsapp').setProxy({ mode: 'system' }).catch(() => {})
       const proxyString = await session.defaultSession.resolveProxy('https://www.google.com')
       const [protocol, address] = proxyString.split(';')[0].split(' ')
       logger.info('proxy url', protocol, address)
@@ -132,6 +133,7 @@ export class ProxyConfig {
 
   private async clearProxy(): Promise<void> {
     await session.defaultSession.setProxy({ mode: 'direct' })
+    await session.fromPartition('persist:whatsapp').setProxy({ mode: 'direct' }).catch(() => {})
     this.proxyUrl = null
     this.clearProxyEnv()
     setGlobalDispatcher(createGlobalFetchDispatcher())
@@ -151,6 +153,10 @@ export class ProxyConfig {
 
   private async setCustomProxy(proxyUrl: string): Promise<void> {
     await session.defaultSession.setProxy({ proxyRules: proxyUrl })
+    await session
+      .fromPartition('persist:whatsapp')
+      .setProxy({ proxyRules: proxyUrl })
+      .catch(() => {})
     const mergedNoProxy = mergeNoProxy(NO_PROXY, this.inheritedNoProxy)
     setGlobalDispatcher(
       createGlobalFetchDispatcher({

@@ -5,30 +5,25 @@
       data-testid="new-thread-page"
       class="relative h-full w-full flex flex-col"
     >
-      <div class="absolute right-4 top-2.5 z-10">
-        <DcButton
-          variant="ghost"
-          icon="lucide:folder-tree"
-          size="icon-sm"
-          :loading="isPreparingWorkspace"
-          :disabled="isPreparingWorkspace"
-          :aria-busy="isPreparingWorkspace || undefined"
-          :label="t('chat.workspace.title')"
-          :tooltip="t('chat.workspace.title')"
-          data-testid="new-thread-workspace-toggle"
-          @click="sidepanelStore.toggleWorkspace(workspaceSessionId)"
-        />
-      </div>
-      <div class="flex-1 flex flex-col items-center justify-center px-4 pb-12 sm:px-6">
+      <div class="flex-1 flex flex-col items-center justify-center px-5 pb-14 sm:px-8">
         <div class="mb-4">
-          <img src="@/assets/logo-dark.png" class="size-9" alt="" loading="lazy" />
+          <img
+            src="@/assets/logo-dark.png"
+            class="size-11 rounded-xl shadow-[var(--dc-panel-shadow)]"
+            alt="Pozoo"
+            loading="lazy"
+          />
         </div>
 
         <h1
-          class="mb-6 text-center text-2xl font-semibold tracking-tight text-balance text-foreground"
+          class="mb-2 text-center text-[26px] font-semibold tracking-[-0.03em] text-balance text-foreground"
         >
           {{ t('chat.newThread.title') }}
         </h1>
+        <p class="mb-7 max-w-md text-center text-[13px] leading-relaxed text-muted-foreground">
+          Attach a spec sheet or BOM, pick your model, and connect directly with audited global
+          factories.
+        </p>
 
         <div
           ref="firstChatGuideHostRef"
@@ -114,188 +109,26 @@
           </DcButton>
         </div>
 
-        <div class="mt-2 w-full max-w-[var(--dc-chat-content-width)]">
-          <div data-testid="new-thread-context-selectors" class="flex min-w-0 items-center gap-1">
-            <DropdownMenu>
-              <DropdownMenuTrigger as-child>
-                <DcButton
-                  variant="ghost"
-                  size="sm"
-                  data-testid="new-thread-project-trigger"
-                  class="h-7 min-w-0 shrink px-2.5 gap-1.5 text-xs text-muted-foreground hover:text-foreground"
-                >
-                  <Icon
-                    :icon="selectedProjectIcon"
-                    :data-icon="selectedProjectIcon"
-                    data-testid="new-thread-project-trigger-icon"
-                    class="w-3.5 h-3.5"
-                  />
-                  <span class="max-w-[min(16rem,40vw)] truncate">{{ selectedProjectName }}</span>
-                  <Icon
-                    v-if="selectedProjectDirectoryInvalid"
-                    icon="lucide:circle-alert"
-                    data-testid="new-thread-project-missing-warning"
-                    class="w-3.5 h-3.5 text-amber-500"
-                    :title="selectedProjectUnavailableTooltip"
-                  />
-                  <Icon icon="lucide:chevron-down" class="w-3 h-3" />
-                </DcButton>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent
-                align="center"
-                class="min-w-[200px] max-h-[min(28rem,calc(var(--reka-dropdown-menu-content-available-height)-0.75rem))] overflow-y-auto"
-              >
-                <DropdownMenuLabel class="text-xs">{{
-                  t('common.project.recent')
-                }}</DropdownMenuLabel>
-                <DropdownMenuItem
-                  data-testid="new-thread-clear-project"
-                  class="gap-2 text-xs py-1.5 px-2"
-                  :disabled="!canClearProjectSelection"
-                  @click="clearSelectedProject"
-                >
-                  <Icon
-                    :icon="chatProjectIcon"
-                    :data-icon="chatProjectIcon"
-                    data-testid="new-thread-clear-project-icon"
-                    class="w-3.5 h-3.5 text-muted-foreground"
-                  />
-                  <span>{{ t('chat.sidebar.chats') }}</span>
-                </DropdownMenuItem>
-                <DropdownMenuSeparator />
-                <DropdownMenuItem
-                  v-for="project in selectableProjects"
-                  :key="project.path"
-                  class="gap-2 text-xs py-1.5 px-2"
-                  @click="projectStore.selectProject(project.path)"
-                >
-                  <Icon
-                    :icon="getProjectMenuIcon(project.path)"
-                    class="w-3.5 h-3.5 text-muted-foreground"
-                  />
-                  <div class="flex flex-col min-w-0 flex-1">
-                    <span class="truncate">{{ getProjectDisplayName(project) }}</span>
-                    <span class="text-[10px] text-muted-foreground truncate">{{
-                      project.path
-                    }}</span>
-                  </div>
-                  <Icon
-                    v-if="isSelectedInvalidProjectPath(project.path)"
-                    icon="lucide:circle-alert"
-                    data-testid="new-thread-project-menu-missing-warning"
-                    class="w-3.5 h-3.5 text-amber-500 shrink-0"
-                    :title="selectedProjectUnavailableTooltip"
-                  />
-                </DropdownMenuItem>
-                <DcDropdownActionItem
-                  icon="lucide:folder-open"
-                  :label="t('common.project.openFolder')"
-                  class="text-xs py-1.5 px-2"
-                  @select="handleOpenFolderPicker"
-                />
-              </DropdownMenuContent>
-            </DropdownMenu>
-            <DropdownMenu>
-              <DropdownMenuTrigger as-child>
-                <DcButton
-                  data-testid="new-thread-agent-selector"
-                  :data-selected-agent-id="selectedAgent.id"
-                  variant="ghost"
-                  size="sm"
-                  :disabled="isSubmittingInput"
-                  :aria-busy="chatStatusBarRef?.isAcpConfigLoading || undefined"
-                  :aria-label="`${t('chat.mode.agent')}: ${selectedAgent.name}`"
-                  :title="selectedAgent.name"
-                  class="h-7 min-w-14 shrink gap-1 px-2 text-xs text-muted-foreground hover:text-foreground"
-                >
-                  <AgentAvatar :agent="selectedAgent" class-name="size-3.5 shrink-0" />
-                  <span class="max-w-[min(12rem,30vw)] truncate">{{ selectedAgent.name }}</span>
-                  <Spinner
-                    v-if="chatStatusBarRef?.isAcpConfigLoading"
-                    data-testid="new-thread-agent-loading"
-                    :aria-label="t('common.loading')"
-                    class="size-3 shrink-0"
-                  />
-                  <Icon v-else icon="lucide:chevron-down" class="size-3 shrink-0" />
-                </DcButton>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="start" class="w-60">
-                <DropdownMenuItem
-                  v-for="agent in agentStore.enabledAgents"
-                  :key="agent.id"
-                  data-testid="new-thread-agent-option"
-                  :data-agent-id="agent.id"
-                  role="menuitemradio"
-                  :aria-checked="selectedAgent.id === agent.id"
-                  class="gap-2"
-                  @select="selectDraftAgent(agent.id)"
-                >
-                  <AgentAvatar :agent="agent" class-name="size-4 shrink-0" />
-                  <span class="min-w-0 flex-1 truncate">{{ agent.name }}</span>
-                  <Icon v-if="selectedAgent.id === agent.id" icon="lucide:check" class="size-4" />
-                </DropdownMenuItem>
-              </DropdownMenuContent>
-            </DropdownMenu>
-            <DcButton
-              v-if="chatWorkspacePreparationError"
-              data-testid="new-thread-chat-workspace-retry"
-              variant="ghost"
-              size="icon-sm"
-              icon="lucide:rotate-cw"
-              class="shrink-0 text-destructive"
-              :loading="isPreparingChatWorkspace"
-              :disabled="isPreparingChatWorkspace"
-              :aria-busy="isPreparingChatWorkspace || undefined"
-              :label="`${t('common.retry')}: ${chatWorkspacePreparationError}`"
-              :tooltip="`${t('common.retry')}: ${chatWorkspacePreparationError}`"
-              @click="prepareChatWorkspace"
-            />
-          </div>
-          <div
-            v-if="selectedProjectDirectoryInvalid"
-            class="mt-1 flex flex-wrap items-center gap-x-2 px-2.5 text-xs"
-          >
-            <p
-              data-testid="new-thread-workdir-status"
-              role="status"
-              class="min-w-0 break-all text-muted-foreground"
+        <div class="mt-5 w-full max-w-[var(--dc-chat-content-width)]">
+          <div class="grid grid-cols-1 gap-2.5 sm:grid-cols-3">
+            <button
+              v-for="starter in pozooSourcingStarters"
+              :key="starter.title"
+              type="button"
+              data-testid="pozoo-starter-card"
+              class="group flex flex-col items-start gap-1 rounded-xl border border-border/80 bg-card px-3.5 py-3 text-left transition-colors hover:border-[#0E4430]/35 hover:bg-accent/50 active:scale-[0.985] dark:hover:border-[#26BA83]/40"
+              @click="onMessageChange(starter.prompt)"
             >
-              {{ selectedProjectUnavailableTooltip }}
-            </p>
-            <DcButton
-              data-testid="new-thread-replace-folder"
-              variant="link"
-              size="sm"
-              class="h-auto px-0 text-xs"
-              @click="handleOpenFolderPicker"
-            >
-              {{ t('common.project.openFolder') }}
-            </DcButton>
+              <span class="text-[13px] font-medium tracking-[-0.01em] text-foreground">
+                {{ starter.title }}
+              </span>
+              <span class="line-clamp-2 text-[11.5px] leading-snug text-muted-foreground">
+                {{ starter.subtitle }}
+              </span>
+            </button>
           </div>
         </div>
       </div>
-
-      <GuidedOnboardingOverlay
-        :visible="Boolean(activeChatGuide?.targetEl)"
-        :container-el="guideRootRef"
-        :target-el="activeChatGuide?.targetEl ?? null"
-        :preferred-panel-placement="activeChatGuide?.preferredPanelPlacement ?? 'auto'"
-        :eyebrow="t('welcome.page.guide.title')"
-        :title="activeChatGuide?.title ?? ''"
-        :description="activeChatGuide?.description ?? ''"
-        :caption="activeChatGuide?.caption"
-        :step-index="activeChatGuide?.stepIndex ?? 1"
-        :total-steps="activeChatGuide?.totalSteps ?? 1"
-        :close-label="t('common.close')"
-        :back-label="activeChatGuide ? t('common.back') : undefined"
-        :expert-label="activeChatGuide ? t('settings.skills.sync.skipAll') : undefined"
-        :primary-label="activeChatGuidePrimaryLabel"
-        :primary-disabled="activeChatGuidePrimaryDisabled"
-        @close="activeChatGuide?.dismiss()"
-        @back="handleActiveChatGuideBack"
-        @expert="handleActiveChatGuideExpert"
-        @primary="handleActiveChatGuidePrimary"
-      />
 
       <AcpAuthDialog
         v-model:open="acpAuthDialogOpen"
@@ -309,23 +142,33 @@
 <script setup lang="ts">
 import { useChatSessionStore } from '@/features/chat-session/store'
 import { computed, nextTick, onMounted, onUnmounted, ref, toRaw, watch } from 'vue'
+
+const pozooSourcingStarters = [
+  {
+    title: '240W GaN USB-C Charger',
+    subtitle: 'CE / UL certified · MOQ 1,000 · EU & US plug',
+    prompt:
+      'I need an OEM/ODM factory for a 240W GaN 4-port USB-C desktop charger with CE, FCC, and UL certification. Target MOQ 1,000 pcs, custom matte enclosure, shipping to Germany and US.'
+  },
+  {
+    title: 'Refillable Glass Skincare Jars',
+    subtitle: '50ml frosted glass · anodized cap · MOQ 5,000',
+    prompt:
+      'Looking for audited cosmetic packaging factories producing 50ml frosted heavy-wall refillable glass cream jars with anodized aluminum caps and inner PP pods. Target MOQ 5,000 sets for EU market.'
+  },
+  {
+    title: '5-Axis CNC Aluminum Housing',
+    subtitle: '6061-T6 · ±0.02mm tolerance · bead-blasted',
+    prompt:
+      'Need ISO 9001 precision CNC factories for a 6061-T6 aluminum outdoor electronics enclosure, ±0.02mm tolerance, bead-blasted matte black anodizing, initial batch 500 units.'
+  }
+]
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
 import { nanoid } from 'nanoid'
 import { persistGuidedOnboardingResumeIntent } from '@/lib/onboardingResume'
 import { TooltipProvider } from '@shadcn/components/ui/tooltip'
 import { DcButton } from '@dc-ui/components/button'
-import { Spinner } from '@shadcn/components/ui/spinner'
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuLabel,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger
-} from '@shadcn/components/ui/dropdown-menu'
-import { DcDropdownActionItem } from '@dc-ui/components/dropdown-action-item'
-import { Icon } from '@iconify/vue'
 import ChatInputBox from '@/components/chat/ChatInputBox.vue'
 import {
   useComposerInputRouting,
@@ -333,7 +176,6 @@ import {
 } from '@/features/chat-page/composables/useComposerInputRouting'
 import ChatInputToolbar from '@/components/chat/ChatInputToolbar.vue'
 import ChatStatusBar from '@/components/chat/ChatStatusBar.vue'
-import AgentAvatar from '@/components/icons/AgentAvatar.vue'
 import AcpAuthDialog from '@/components/acp/AcpAuthDialog.vue'
 import {
   openChatStatusBarModelPicker,
@@ -358,7 +200,6 @@ import { createModelClient } from '@api/ModelClient'
 import { createProviderClient } from '@api/ProviderClient'
 import { createSessionClient } from '@api/SessionClient'
 import { createChatClient } from '@api/ChatClient'
-import GuidedOnboardingOverlay from '@/components/onboarding/GuidedOnboardingOverlay.vue'
 import { useGuidedOnboardingStep } from '@/composables/useGuidedOnboardingStep'
 import { resolveGuidedOnboardingStepTarget } from '@shared/guidedOnboarding'
 import { DEFAULT_DISABLED_AGENT_TOOLS } from '@shared/agentTools'
@@ -1898,6 +1739,24 @@ onMounted(() => {
 })
 
 onUnmounted(() => {
+  void [
+    guideRootRef,
+    selectDraftAgent,
+    selectableProjects,
+    selectedProjectName,
+    selectedProjectIcon,
+    getProjectDisplayName,
+    getProjectMenuIcon,
+    canClearProjectSelection,
+    selectedProjectUnavailableTooltip,
+    activeChatGuidePrimaryLabel,
+    activeChatGuidePrimaryDisabled,
+    handleActiveChatGuideBack,
+    handleActiveChatGuideExpert,
+    handleActiveChatGuidePrimary,
+    clearSelectedProject,
+    handleOpenFolderPicker
+  ]
   workspaceDisposed = true
   resetWorkspaceDraft()
   draftStore.workspaceSessionId = null

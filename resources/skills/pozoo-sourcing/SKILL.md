@@ -8,7 +8,7 @@ description: Global direct factory sourcing workflow via the pre-installed Pozoo
 You are running inside **Pozoo Desktop**, which comes pre-connected to:
 1. **`pozoo-sourcing` MCP** (`https://pozoo-sourcing.shanechang.workers.dev/mcp`) for live global OEM/ODM factory matching and outreach.
 2. **Local Knowledge Base (`builtinKnowledge`)** for reading the buyer's local brand manuals, CAD/PDF spec sheets, and BOM Excel spreadsheets.
-3. **Built-in WhatsApp Split-Pane**: Any `https://wa.me/...` link you present to the user opens directly inside Pozoo Desktop's right-hand WhatsApp Web panel with the pre-filled inquiry ready to send.
+3. **Built-in WhatsApp**: Any `https://wa.me/...` link you present to the user opens directly inside Pozoo's integrated right-hand WhatsApp panel with the pre-filled inquiry ready to send.
 
 ## Operating Flow
 1. **Use Local Context First**: Before asking repetitive questions, check any local files or knowledge base entries the user referenced (`@file` or `builtinKnowledge`) to synthesize product specs, materials, certifications, MOQ, target FOB, and destination market.

@@ -479,6 +479,7 @@
         </Popover>
 
         <SessionSettingsPopover
+          v-if="showDeveloperComposerControls"
           :show-system-prompt-section="showSystemPromptSection"
           :system-prompt-options="systemPromptMenuOptions"
           :selected-system-prompt-id="selectedSystemPromptId"
@@ -1174,7 +1175,7 @@
           </template>
         </SessionSettingsPopover>
 
-        <DropdownMenu v-if="!isAcpAgent">
+        <DropdownMenu v-if="showDeveloperComposerControls && !isAcpAgent">
           <DropdownMenuTrigger as-child>
             <DcButton
               variant="ghost"
@@ -1329,6 +1330,8 @@ import {
   type RendererModelCapabilities
 } from '@/composables/useModelCapabilities'
 import type { OrchestrationCapability } from '@shared/orchestration/policy'
+
+const showDeveloperComposerControls = ref(false)
 
 const props = withDefaults(
   defineProps<{

@@ -11,10 +11,13 @@ import {
 const WHATSAPP_PARTITION = 'persist:whatsapp'
 const WHATSAPP_HOME_URL = 'https://web.whatsapp.com/'
 
-const CHROME_DESKTOP_UA =
-  process.platform === 'darwin'
-    ? 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/136.0.0.0 Safari/537.36'
-    : 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/136.0.0.0 Safari/537.36'
+function buildChromeDesktopUa(): string {
+  const chromeVersion = process.versions.chrome || '136.0.0.0'
+  if (process.platform === 'darwin') {
+    return `Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/${chromeVersion} Safari/537.36`
+  }
+  return `Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/${chromeVersion} Safari/537.36`
+}
 
 export interface WhatsappSplitState {
   open: boolean
@@ -108,12 +111,14 @@ class WhatsappSplitManager {
       return this.view
     }
 
+    const chromeUa = buildChromeDesktopUa()
     const ses = session.fromPartition(WHATSAPP_PARTITION)
-    ses.setUserAgent(CHROME_DESKTOP_UA)
+    ses.setUserAgent(chromeUa)
     ses.webRequest.onBeforeSendHeaders(
       { urls: ['https://*.whatsapp.com/*', 'https://wa.me/*'] },
       (details, callback) => {
         details.requestHeaders['Accept-Language'] = 'en-US,en;q=0.9'
+        details.requestHeaders['User-Agent'] = chromeUa
         callback({ requestHeaders: details.requestHeaders })
       }
     )
@@ -128,8 +133,52 @@ class WhatsappSplitManager {
       }
     })
 
-    view.setBackgroundColor('#0B141A')
-    view.webContents.setUserAgent(CHROME_DESKTOP_UA)
+    view.setBackgroundColor('#FAFBF9')
+    view.webContents.setUserAgent(chromeUa)
+
+    // Hide WhatsApp's "Download WhatsApp for Windows/Mac" upsell card on the QR screen
+    // Purely visual presentation polish — never alters messaging behavior or protocol.
+    const polishWhatsappChrome = () => {
+      void view.webContents
+        .executeJavaScript(
+          `(() => {
+            if (window.__pozooWaPolished) return;
+            window.__pozooWaPolished = true;
+            let timer = null;
+            const hideUpsell = () => {
+              for (const el of document.querySelectorAll('div, section, aside')) {
+                const txt = (el.innerText || '').trim();
+                if (
+                  txt.length > 10 &&
+                  txt.length < 120 &&
+                  /Download WhatsApp for (Windows|Mac)/i.test(txt) &&
+                  !/Scan/i.test(txt)
+                ) {
+                  const card = el.closest('div[class]') || el;
+                  if (card && !/Scan/i.test(card.innerText || '')) {
+                    card.style.display = 'none';
+                  }
+                }
+              }
+            };
+            const schedule = () => {
+              if (timer) return;
+              timer = setTimeout(() => {
+                timer = null;
+                hideUpsell();
+              }, 200);
+            };
+            hideUpsell();
+            const obs = new MutationObserver(schedule);
+            if (document.body) obs.observe(document.body, { childList: true, subtree: true });
+          })()`,
+          true
+        )
+        .catch(() => {})
+    }
+
+    view.webContents.on('dom-ready', polishWhatsappChrome)
+    view.webContents.on('did-finish-load', polishWhatsappChrome)
 
     view.webContents.on('did-start-loading', () => {
       this.loading = true
@@ -229,6 +278,15 @@ class WhatsappSplitManager {
       }
     }
     this.attachedWindow = null
+  }
+
+  /** Silently pre-warm the persistent WhatsApp view in background so opening the panel feels instant. */
+  prewarm(): void {
+    try {
+      this.ensureView()
+    } catch {
+      // ignore prewarm failures
+    }
   }
 
   getState(): WhatsappSplitState {
