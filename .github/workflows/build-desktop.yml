@@ -7,14 +7,44 @@ on:
         description: "Target platforms (all, win, mac)"
         required: false
         default: "all"
+      release_tag:
+        description: "GitHub Release tag for installers"
+        required: false
+        default: "v0.1.0"
+
+permissions:
+  contents: write
 
 jobs:
+  prepare-release:
+    runs-on: ubuntu-latest
+    outputs:
+      tag: ${{ steps.tag.outputs.value }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: tag
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          INPUT_TAG: ${{ github.event.inputs.release_tag }}
+        run: |
+          TAG="${INPUT_TAG:-v0.1.0}"
+          echo "value=$TAG" >> "$GITHUB_OUTPUT"
+          if ! gh release view "$TAG" --repo "${{ github.repository }}" >/dev/null 2>&1; then
+            gh release create "$TAG" \
+              --repo "${{ github.repository }}" \
+              --title "Pozoo Desktop $TAG" \
+              --notes "Pozoo Desktop installers for Windows (x64) and macOS (Apple Silicon arm64). Pre-connected to Pozoo Global Sourcing MCP with integrated WhatsApp split-pane." \
+              --prerelease
+          fi
+
   build-win:
+    needs: prepare-release
     if: github.event.inputs.platform == 'all' || github.event.inputs.platform == 'win' || github.event.inputs.platform == ''
     runs-on: windows-latest
     env:
       CSC_IDENTITY_AUTO_DISCOVERY: "false"
       npm_config_engine_strict: "false"
+      NODE_OPTIONS: "--max-old-space-size=6144"
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
@@ -31,20 +61,24 @@ jobs:
           pnpm run installRuntime:duckdb:vss:win:x64
       - name: Package Windows x64 installer
         run: pnpm exec electron-builder --win --x64 --publish never
-      - uses: actions/upload-artifact@v4
-        with:
-          name: pozoo-desktop-windows-x64
-          path: |
-            dist/*.exe
-            dist/*.blockmap
-          if-no-files-found: error
+      - name: Upload Windows installer to GitHub Release
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          RELEASE_TAG: ${{ needs.prepare-release.outputs.tag }}
+        run: |
+          $files = Get-ChildItem -Path dist -Filter *.exe | Select-Object -ExpandProperty FullName
+          if (-not $files) { throw "No Windows .exe installer found in dist/" }
+          gh release upload "$env:RELEASE_TAG" @files --repo "${{ github.repository }}" --clobber
 
   build-mac:
+    needs: prepare-release
     if: github.event.inputs.platform == 'all' || github.event.inputs.platform == 'mac' || github.event.inputs.platform == ''
     runs-on: macos-15
     env:
       CSC_IDENTITY_AUTO_DISCOVERY: "false"
       npm_config_engine_strict: "false"
+      NODE_OPTIONS: "--max-old-space-size=6144"
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
@@ -76,10 +110,12 @@ jobs:
           pnpm run installRuntime:duckdb:vss:mac:arm64
       - name: Package macOS arm64 DMG and ZIP
         run: pnpm exec electron-builder --mac --arm64 --publish never
-      - uses: actions/upload-artifact@v4
-        with:
-          name: pozoo-desktop-macos-arm64
-          path: |
-            dist/*.dmg
-            dist/*.zip
-          if-no-files-found: error
+      - name: Upload macOS installers to GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          RELEASE_TAG: ${{ needs.prepare-release.outputs.tag }}
+        run: |
+          shopt -s nullglob
+          files=(dist/*.dmg dist/*.zip)
+          if [ ${#files[@]} -eq 0 ]; then echo "No macOS .dmg/.zip found"; exit 1; fi
+          gh release upload "$RELEASE_TAG" "${files[@]}" --repo "${{ github.repository }}" --clobber
