@@ -1,0 +1,9 @@
+{
+  "markdownDocument": "Markdownドキュメント",
+  "htmlDocument": "HTMLドキュメント",
+  "preview": "プレビュー",
+  "code": "コード",
+  "noSvgContent": "SVGコンテンツは利用できません",
+  "sanitizingSvg": "SVGコンテンツの浄化...",
+  "svgSanitizationFailed": "SVGコンテンツにセキュリティ検証に失敗しました"
+}

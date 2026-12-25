@@ -1,0 +1,9 @@
+{
+  "code": "kode",
+  "htmlDocument": "HTML-dokument",
+  "markdownDocument": "Markdown dokument",
+  "noSvgContent": "Ingen tilgængeligt SVG-indhold",
+  "preview": "Forhåndsvisning",
+  "sanitizingSvg": "Rensning af SVG-indhold...",
+  "svgSanitizationFailed": "SVG-indholdet bestod ikke sikkerhedsgodkendelsen"
+}

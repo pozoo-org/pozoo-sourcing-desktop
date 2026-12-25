@@ -1,0 +1,9 @@
+{
+  "markdownDocument": "Dokumentasi Markdown",
+  "htmlDocument": "Dokumentasi HTML",
+  "preview": "Pratonton",
+  "code": "kod",
+  "sanitizingSvg": "Membersihkan kandungan SVG...",
+  "svgSanitizationFailed": "Kandungan SVG gagal pengesahan keselamatan",
+  "noSvgContent": "Tiada kandungan SVG tersedia"
+}

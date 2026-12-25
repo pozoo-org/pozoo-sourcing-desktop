@@ -1,0 +1,9 @@
+{
+  "markdownDocument": "מסמך Markdown",
+  "htmlDocument": "מסמך HTML",
+  "preview": "תצוגה מקדימה",
+  "code": "קוד",
+  "sanitizingSvg": "מנקה תוכן SVG...",
+  "svgSanitizationFailed": "תוכן ה-SVG נכשל באימות אבטחה",
+  "noSvgContent": "אין תוכן SVG זמין"
+}

@@ -1,0 +1,9 @@
+{
+  "markdownDocument": "Markdown ཡིག་ཆ།",
+  "htmlDocument": "HTML ཡིག་ཆ།",
+  "preview": "སྔོན་ལྟ།",
+  "code": "ཚབ་ཨང་།",
+  "sanitizingSvg": "SVG ནང་དོན་གཙང་སེལ་བཞིན་པ...",
+  "svgSanitizationFailed": "SVG ནང་དོན་བདེ་འཇགས་ཞིབ་བཤེར་ལ་མ་འཕྲོད།",
+  "noSvgContent": "སྤྱོད་རུང་གི་ SVG ནང་དོན་མེད།"
+}

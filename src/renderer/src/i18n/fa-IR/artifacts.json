@@ -1,0 +1,9 @@
+{
+  "markdownDocument": "سند مارک‌داون",
+  "htmlDocument": "سند اچ‌تی‌ام‌ال",
+  "preview": "پیش‌نمایش",
+  "code": "کد",
+  "noSvgContent": "بدون محتوای SVG در دسترس نیست",
+  "sanitizingSvg": "تصفیه محتوای SVG ...",
+  "svgSanitizationFailed": "محتوای SVG تأیید امنیتی را شکست داد"
+}

@@ -1,0 +1,11 @@
+Pozoo Desktop (pozoo-sourcing-desktop)
+Copyright 2026 Pozoo
+
+This product is a derivative work based on DeepChat (https://github.com/ThinkInAIXYZ/deepchat),
+originally created by ThinkInAIXYZ and licensed under the Apache License, Version 2.0.
+
+All original Apache-2.0 copyright notices and LICENSE terms are preserved in LICENSE.
+Modifications by Pozoo include:
+- Pozoo Desktop branding, English-first overseas buyer defaults, and Pozoo Global Sourcing MCP preset.
+- Bundled Pozoo Sourcing Agent skill and streamlined onboarding defaults.
+- Built-in persistent WhatsApp Web split-pane (Electron WebContentsView) and wa.me link routing.

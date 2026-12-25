@@ -1,0 +1,9 @@
+{
+  "markdownDocument": "Tài liệu đánh dấu",
+  "htmlDocument": "Tài liệu HTML",
+  "preview": "Xem trước",
+  "code": "Mã",
+  "sanitizingSvg": "Đang dọn dẹp nội dung SVG...",
+  "svgSanitizationFailed": "Nội dung SVG không xác thực được bảo mật",
+  "noSvgContent": "Không có nội dung SVG"
+}

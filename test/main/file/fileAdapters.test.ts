@@ -1,0 +1,584 @@
+import fs from 'fs/promises'
+import os from 'os'
+import path from 'path'
+import { zipSync, strToU8 } from 'fflate'
+import sharp from 'sharp'
+import { afterEach, describe, expect, it } from 'vitest'
+import * as XLSX from 'xlsx'
+import { CodeFileAdapter } from '../../../src/main/file/adapters/CodeFileAdapter'
+import { CsvFileAdapter } from '../../../src/main/file/adapters/CsvFileAdapter'
+import { DocFileAdapter } from '../../../src/main/file/adapters/DocFileAdapter'
+import { ExcelFileAdapter } from '../../../src/main/file/adapters/ExcelFileAdapter'
+import { ImageFileAdapter } from '../../../src/main/file/adapters/ImageFileAdapter'
+import { OpenDocumentFileAdapter } from '../../../src/main/file/adapters/OpenDocumentFileAdapter'
+import { PptFileAdapter } from '../../../src/main/file/adapters/PptFileAdapter'
+import { RtfFileAdapter } from '../../../src/main/file/adapters/RtfFileAdapter'
+import { TextFileAdapter } from '../../../src/main/file/adapters/TextFileAdapter'
+
+describe('file adapters', () => {
+  const tempDirs: string[] = []
+
+  afterEach(async () => {
+    await Promise.all(tempDirs.map((dir) => fs.rm(dir, { recursive: true, force: true })))
+    tempDirs.length = 0
+  })
+
+  async function createTempFile(name: string, content: string | Buffer): Promise<string> {
+    const tempDir = await fs.mkdtemp(path.join(os.tmpdir(), 'deepchat-file-adapter-'))
+    tempDirs.push(tempDir)
+    const filePath = path.join(tempDir, name)
+    await fs.writeFile(filePath, content)
+    return filePath
+  }
+
+  describe('text encoding', () => {
+    const text = 'Name,City\r\n张三,北京 😀\r\n'
+    const utf16le = Buffer.from(`\uFEFF${text}`, 'utf16le')
+    const utf16be = Buffer.from(utf16le).swap16()
+
+    it.each([
+      ['notes.txt', TextFileAdapter],
+      ['people.csv', CsvFileAdapter],
+      ['script.ts', CodeFileAdapter]
+    ])('reads %s in UTF-16 with a byte order mark', async (name, Adapter) => {
+      for (const bytes of [utf16le, utf16be]) {
+        const adapter = new Adapter(await createTempFile(name, bytes), 1024 * 1024)
+        expect(await adapter.getContent()).toBe(text)
+        expect(await adapter.getLLMContent()).toContain('张三')
+      }
+    })
+
+    it('keeps the text before a cut UTF-16 character and reads a lone mark as empty', async () => {
+      const read = async (bytes: Buffer) =>
+        new TextFileAdapter(await createTempFile('cut.txt', bytes), 1024 * 1024).getContent()
+      const emoji = Buffer.from('\uFEFF好😀', 'utf16le')
+
+      expect(await read(emoji.subarray(0, 5))).toBe('好\uFFFD')
+      expect(await read(emoji.subarray(0, 6))).toBe('好\uFFFD')
+      expect(await read(emoji.subarray(0, 2))).toBe('')
+    })
+
+    it('reads every other file as UTF-8, as before', async () => {
+      for (const bytes of [
+        Buffer.from(text),
+        Buffer.from(`\uFEFF${text}`),
+        Buffer.from(text).subarray(0, 13),
+        utf16le.subarray(2),
+        // UTF-32 LE starts with the UTF-16 LE mark
+        Buffer.from([0xff, 0xfe, 0, 0, 0x41, 0, 0, 0])
+      ]) {
+        const adapter = new TextFileAdapter(await createTempFile('other.txt', bytes), 1024 * 1024)
+        expect(await adapter.getContent()).toBe(bytes.toString('utf-8'))
+      }
+    })
+  })
+
+  it('generates table previews for TSV files', async () => {
+    const filePath = await createTempFile(
+      'people.tsv',
+      'Name\tRole\nAda\tEngineer\nGrace\tAdmiral\n'
+    )
+    const adapter = new CsvFileAdapter(filePath, 1024 * 1024)
+
+    const content = await adapter.getLLMContent()
+
+    expect(content).toContain('* **Total Columns:** 2')
+    expect(content).toContain('1. Name')
+    expect(content).toContain('| Name | Role |')
+    expect(content).toContain('| Ada | Engineer |')
+  })
+
+  it('keeps quoted CSV fields with commas, quotes and line breaks in one cell', async () => {
+    const filePath = await createTempFile(
+      'people.csv',
+      '\uFEFFName,Notes,Age\r\n"Smith, John","said ""hi""\r\nthen left",42\r\nAda,plain,36\r\n'
+    )
+    const adapter = new CsvFileAdapter(filePath, 1024 * 1024)
+
+    const content = await adapter.getLLMContent()
+
+    expect(content).toContain('* **Total Rows:** 3')
+    expect(content).toContain('* **Total Columns:** 3')
+    expect(content).toContain('1. Name')
+    expect(content).toContain('| Smith, John | said "hi" then left | 42 |')
+    expect(content).toContain('| Ada | plain | 36 |')
+  })
+
+  it('keeps the whitespace inside quoted cells and counts a row whose only cell is a space', async () => {
+    const filePath = await createTempFile('spaces.csv', 'Id,Note\n1,"  x  " \n2,plain \n" "\n')
+    const adapter = new CsvFileAdapter(filePath, 1024 * 1024)
+
+    const content = await adapter.getLLMContent()
+
+    expect(content).toContain('* **Total Rows:** 4')
+    expect(content).toContain('| 1 |   x   |')
+    expect(content).toContain('| 2 | plain |')
+  })
+
+  it('escapes pipes so that a cell stays in its column', async () => {
+    const filePath = await createTempFile(
+      'commands.csv',
+      'Name|Id,Mode a\\|b,Note\ncount,ps aux | wc -l,daily\nescaped,a\\|b,C:\\dir\nplain,ls,\n'
+    )
+    const adapter = new CsvFileAdapter(filePath, 1024 * 1024)
+
+    const content = await adapter.getLLMContent()
+
+    expect(content).toContain('* **Total Columns:** 3')
+    expect(content).toContain('| Name\\|Id | Mode a\\\\\\|b | Note |\n| --- | --- | --- |')
+    expect(content).toContain('| count | ps aux \\| wc -l | daily |')
+    expect(content).toContain('| escaped | a\\\\\\|b | C:\\dir |')
+    expect(content).toContain('| plain | ls |  |')
+  })
+
+  it('keeps reading TSV rows after a quote that is never closed', async () => {
+    const filePath = await createTempFile(
+      'people.tsv',
+      'Name\tNotes\nAda\t"unfinished\nGrace\tEngineer\nAlan\t"two\nlines"\n'
+    )
+    const adapter = new CsvFileAdapter(filePath, 1024 * 1024)
+
+    const content = await adapter.getLLMContent()
+
+    expect(content).toContain('* **Total Rows:** 4')
+    expect(content).toContain('* **Total Columns:** 2')
+    expect(content).toContain('| Ada | "unfinished |')
+    expect(content).toContain('| Grace | Engineer |')
+    expect(content).toContain('| Alan | two lines |')
+  })
+
+  it('keeps an Excel cell with line breaks or tabs in its row and column', async () => {
+    const workbook = XLSX.utils.book_new()
+    const sheet = XLSX.utils.aoa_to_sheet([
+      ['Name', 'Address', 'City'],
+      ['Ada', '1 Main St\nFloor 2\r\nDoor\t3', 'London'],
+      ...Array.from({ length: 8 }, (_, i) => [`Person ${i + 3}`, `Street ${i + 3}`, 'Paris'])
+    ])
+    XLSX.utils.book_append_sheet(workbook, sheet, 'People')
+    const bytes = XLSX.write(workbook, { type: 'buffer', bookType: 'xlsx' }) as Buffer
+    const adapter = new ExcelFileAdapter(await createTempFile('people.xlsx', bytes), 1024 * 1024)
+
+    const lines = (await adapter.getContent())?.split('\n')
+    expect(lines).toHaveLength(11)
+    expect(lines?.[2]).toBe('Ada\t1 Main St Floor 2 Door 3\tLondon')
+    // The preview holds ten rows, so the last one must still be there
+    expect(await adapter.getLLMContent()).toContain('Person 10\tStreet 10\tParis')
+  })
+
+  describe('PowerPoint files', () => {
+    const xml = (body: string) => strToU8(`<?xml version="1.0" encoding="UTF-8"?>${body}`)
+    const run = (text: string) => `<a:r><a:rPr b="1"/><a:t>${text}</a:t></a:r>`
+    const shape = (...paragraphs: string[]) =>
+      `<p:sp><p:txBody>${paragraphs.map((text) => `<a:p>${text}</a:p>`).join('')}</p:txBody></p:sp>`
+    const slide = (body: string, attributes = '') =>
+      xml(
+        `<p:sld xmlns:a="a" xmlns:p="p"${attributes}><p:cSld><p:spTree>${body}</p:spTree></p:cSld></p:sld>`
+      )
+    // Slide parts in the order PowerPoint shows them, by part number
+    const presentation = (partNumbers: number[]) => ({
+      'ppt/presentation.xml': xml(
+        `<p:presentation xmlns:p="p" xmlns:r="r"><p:sldIdLst>${partNumbers
+          .map((part) => `<p:sldId id="${255 + part}" r:id="rId${part}"/>`)
+          .join('')}</p:sldIdLst></p:presentation>`
+      ),
+      'ppt/_rels/presentation.xml.rels': xml(
+        `<Relationships>${Array.from(
+          { length: 10 },
+          (_, index) =>
+            `<Relationship Id="rId${index + 1}" Target="${index % 2 ? '/ppt/' : ''}slides/slide${index + 1}.xml"/>`
+        ).join('')}</Relationships>`
+      )
+    })
+    // Stored in name order, so slide10.xml comes before slide2.xml
+    const slides = Object.fromEntries(
+      [1, 10, 2, 3, 4, 5, 6, 7, 8, 9].map((part) => [
+        `ppt/slides/slide${part}.xml`,
+        slide(shape(run(`Part ${part}`)), part === 3 ? ' show="0"' : '')
+      ])
+    )
+    const read = async (files: Record<string, Uint8Array>) => {
+      const filePath = await createTempFile('deck.pptx', Buffer.from(zipSync(files)))
+      return new PptFileAdapter(filePath, 1024 * 1024)
+    }
+    const partOrder = (content?: string) =>
+      [...(content ?? '').matchAll(/Part (\d+)/g)].map((match) => Number(match[1]))
+
+    it('reads slides in presentation order and keeps hidden ones', async () => {
+      const order = [10, 1, 2, 3, 4, 5, 6, 7, 9]
+      const adapter = await read({ ...slides, ...presentation(order) })
+
+      const content = await adapter.getContent()
+      expect(partOrder(content)).toEqual(order)
+      expect(content).toMatch(/^Slide 1:\nPart 10\n\nSlide 2:\nPart 1\n/)
+
+      const llmContent = await adapter.getLLMContent()
+      expect(partOrder(llmContent)).toEqual(order)
+      expect(llmContent).toContain('* **Total Slides:** 9')
+    })
+
+    it('falls back to the stored order when the slide list cannot be used', async () => {
+      const stored = [1, 10, 2, 3, 4, 5, 6, 7, 8, 9]
+      for (const extra of [
+        {},
+        { 'ppt/presentation.xml': xml('<p:presentation/>') },
+        { ...presentation([2, 1]), 'ppt/_rels/presentation.xml.rels': xml('<broken') },
+        presentation([2, 1, 11])
+      ]) {
+        const adapter = await read({ ...slides, ...extra })
+        expect(partOrder(await adapter.getContent())).toEqual(stored)
+      }
+    })
+
+    it('keeps the runs of a paragraph on one line and shapes in slide order', async () => {
+      const cell = (text: string) => `<a:tc><a:txBody><a:p>${run(text)}</a:p></a:txBody></a:tc>`
+      const body = [
+        shape(
+          run('Revenue was') + run(' ') + run('not') + run(' down'),
+          run('First') + '<a:br/>' + run('second'),
+          ''
+        ),
+        `<p:graphicFrame><a:graphic><a:graphicData><a:tbl><a:tr>${cell('Desk')}${cell('40')}</a:tr></a:tbl></a:graphicData></a:graphic></p:graphicFrame>`,
+        `<p:grpSp>${shape(run('Grouped'))}</p:grpSp>`,
+        shape(run('Closing'))
+      ].join('')
+      const adapter = await read({ 'ppt/slides/slide1.xml': slide(body) })
+
+      expect((await adapter.getContent())?.split('\n')).toEqual([
+        'Slide 1:',
+        'Revenue was not down',
+        'First',
+        'second',
+        'Desk',
+        '40',
+        'Grouped',
+        'Closing'
+      ])
+    })
+  })
+
+  it('extracts readable text from RTF files', async () => {
+    const filePath = await createTempFile('note.rtf', '{\\rtf1\\ansi Hello\\par World}')
+    const adapter = new RtfFileAdapter(filePath, 1024 * 1024)
+
+    const content = await adapter.getContent()
+
+    expect(content).toBe('Hello\nWorld')
+  })
+
+  // Header block as written by macOS TextEdit: \pardirnatural and \partightenfactor
+  // start with "par", and every paragraph ends with a backslash before the newline.
+  it('extracts RTF written by TextEdit without control-word residue', async () => {
+    const rtf = [
+      String.raw`{\rtf1\ansi\ansicpg1252\cocoartf2761`,
+      String.raw`\cocoatextscaling0\cocoaplatform0{\fonttbl\f0\fswiss\fcharset0 Helvetica;\f1\fnil\fcharset0 Menlo;}`,
+      String.raw`{\colortbl;\red255\green255\blue255;}`,
+      String.raw`{\*\expandedcolortbl;;}`,
+      String.raw`\paperw11900\paperh16840\margl1440\margr1440\vieww11520\viewh8400\viewkind0`,
+      String.raw`\pard\tx720\tx1440\pardirnatural\partightenfactor0`,
+      '',
+      '\\f0\\fs24 \\cf0 Hello world\\',
+      'Second line\\',
+      String.raw`\f1 caf\'e9 \u1593?\u1585?}`
+    ].join('\n')
+    const filePath = await createTempFile('textedit.rtf', rtf)
+    const adapter = new RtfFileAdapter(filePath, 1024 * 1024)
+
+    const content = await adapter.getContent()
+
+    expect(content).toBe('Hello world\nSecond line\ncafé عر')
+  })
+
+  it('skips every entry of a multi-font table and keeps escaped braces', async () => {
+    const rtf = String.raw`{\rtf1\ansi{\fonttbl{\f0\fswiss Arial;}{\f1\froman Times;}}\f0 Use \{x\} and C:\\tmp\par Bye}`
+    const filePath = await createTempFile('word.rtf', rtf)
+    const adapter = new RtfFileAdapter(filePath, 1024 * 1024)
+
+    const content = await adapter.getContent()
+
+    expect(content).toBe('Use {x} and C:\\tmp\nBye')
+  })
+
+  it('keeps the text after a Unicode escape whose fallback length is not one', async () => {
+    const cases: Array<[string, string]> = [
+      [String.raw`{\rtf1\ansi\uc0\u1575 Hello}`, 'اHello'],
+      [String.raw`{\rtf1\ansi\uc2\u1575?? Hello}`, 'ا Hello'],
+      [String.raw`{\rtf1\ansi\uc2\u1575\'3f\'3f Hello}`, 'ا Hello'],
+      // Control symbols and long control words count as one fallback unit each
+      [String.raw`{\rtf1\uc2\u945\~?X}`, 'αX'],
+      [String.raw`{\rtf1\abcdefghijklmnopqrstuvwxyzabcdef0000000001 Hello}`, 'Hello'],
+      // The fallback count belongs to its group and the default of one comes back after it
+      [String.raw`{\rtf1\ansi{\uc0\u945 A}\u946?B}`, 'αAβB']
+    ]
+    for (const [i, [rtf, expected]] of cases.entries()) {
+      const filePath = await createTempFile(`unicode-fallback-${i}.rtf`, rtf)
+      const content = await new RtfFileAdapter(filePath, 1024 * 1024).getContent()
+      expect(content).toBe(expected)
+    }
+  })
+
+  it('measures a binary payload in bytes and keeps raw UTF-8 text', async () => {
+    const cases: Array<[string, string]> = [
+      // "é" is two bytes in the file, so \bin2 covers exactly that character
+      [String.raw`{\rtf1{\pict\bin2 é}Hello world}`, 'Hello world'],
+      // \bin as the fallback unit of \u takes its payload with it
+      [String.raw`{\rtf1\uc1\u945\bin3 abcX}`, 'αX'],
+      // Raw line breaks inside the fallback are not units
+      ['{\\rtf1\\uc1\\u945\r\n?X}', 'αX'],
+      // Raw non-ASCII text outside escapes is decoded as UTF-8
+      [String.raw`{\rtf1 Héllo wörld \par Ünï}`, 'Héllo wörld\nÜnï']
+    ]
+    for (const [i, [rtf, expected]] of cases.entries()) {
+      const filePath = await createTempFile(`bin-bytes-${i}.rtf`, rtf)
+      const content = await new RtfFileAdapter(filePath, 1024 * 1024).getContent()
+      expect(content).toBe(expected)
+    }
+  })
+
+  it('does not read the bytes of a binary payload as groups', async () => {
+    const rtf = String.raw`{\rtf1{\pict\bin1 {}Hi\par Body}`
+    const filePath = await createTempFile('bin.rtf', rtf)
+
+    const content = await new RtfFileAdapter(filePath, 1024 * 1024).getContent()
+
+    expect(content).toBe('Hi\nBody')
+  })
+
+  it('keeps the text after a malformed hex escape', async () => {
+    const cases: Array<[string, string]> = [
+      [String.raw`{\rtf1{\b bad\'}Next}`, 'badNext'],
+      [String.raw`{\rtf1{\uc1\u945\'}X}`, 'αX'],
+      [String.raw`{\rtf1 a\'zz b}`, 'azz b']
+    ]
+    for (const [i, [rtf, expected]] of cases.entries()) {
+      const filePath = await createTempFile(`bad-hex-${i}.rtf`, rtf)
+      const content = await new RtfFileAdapter(filePath, 1024 * 1024).getContent()
+      expect(content).toBe(expected)
+    }
+  })
+
+  it('decodes escaped RTF bytes with the code page of the document or font', async () => {
+    const cases: Array<[string, string]> = [
+      [
+        String.raw`{\rtf1\ansi\ansicpg1252 \'93Don\'92t\'94 \'96 5 \'80, caf\'e9}`,
+        '“Don’t” – 5 €, café'
+      ],
+      [String.raw`{\rtf1\ansi\ansicpg1251 \'cf\'f0\'e8\'e2\'e5\'f2}`, 'Привет'],
+      [String.raw`{\rtf1\ansi\ansicpg936 Hi \'c4\'e3\'ba\'c3, ok}`, 'Hi 你好, ok'],
+      // The second byte of ア is "A", written as a plain character
+      [String.raw`{\rtf1\ansi\ansicpg932 \'83A\'83\'43}`, 'アイ'],
+      // The font wins over the document, only inside its group and until \plain
+      [
+        String.raw`{\rtf1\ansi\ansicpg1252\deff0{\fonttbl{\f0\fswiss\fcharset0 Arial;}{\f1\fnil\fcharset134 SimSun;}}` +
+          String.raw`\f0 caf\'e9 {\f1 \'c4\'e3}\'e9 \f1\'ba\'c3\plain \'e9}`,
+        'café 你é 好é'
+      ],
+      // A list bullet in a symbol font does not swallow the text after it
+      [
+        String.raw`{\rtf1\ansi\ansicpg936\deff0{\fonttbl\f0\fnil\fcharset134 SimSun;\f1\ftech\fcharset2 Symbol;}` +
+          String.raw`{\f1 \'b7}One \'c4\'e3}`,
+        '·One 你'
+      ],
+      // Half a character at the end of a paragraph leaves the next one alone
+      [String.raw`{\rtf1\ansi\ansicpg936 a\'c4\par b}`, 'a\uFFFD\nb']
+    ]
+    for (const [i, [rtf, expected]] of cases.entries()) {
+      const filePath = await createTempFile(`code-page-${i}.rtf`, rtf)
+      const content = await new RtfFileAdapter(filePath, 1024 * 1024).getContent()
+      expect(content).toBe(expected)
+    }
+  })
+
+  it('keeps RTF characters that are written as control words', async () => {
+    const rtf = String.raw`{\rtf1\ansi \ldblquote Don\rquote t\rdblquote  \endash  10\~km\emdash\lquote x\rquote \bullet  e\_mail}`
+    const filePath = await createTempFile('special.rtf', rtf)
+
+    const content = await new RtfFileAdapter(filePath, 1024 * 1024).getContent()
+
+    expect(content).toBe('“Don’t” – 10\u00a0km—‘x’• e\u2011mail')
+  })
+
+  it('extracts text from OpenDocument content.xml', async () => {
+    const archive = Buffer.from(
+      zipSync({
+        'content.xml': strToU8(`<?xml version="1.0" encoding="UTF-8"?>
+          <office:document-content
+            xmlns:office="urn:oasis:names:tc:opendocument:xmlns:office:1.0"
+            xmlns:text="urn:oasis:names:tc:opendocument:xmlns:text:1.0">
+            <office:body>
+              <office:text>
+                <text:h>Quarterly Notes</text:h>
+                <text:p>Revenue increased.</text:p>
+              </office:text>
+            </office:body>
+          </office:document-content>`)
+      })
+    )
+    const filePath = await createTempFile('notes.odt', archive)
+    const adapter = new OpenDocumentFileAdapter(filePath, 1024 * 1024)
+
+    const content = await adapter.getContent()
+
+    expect(content).toContain('Quarterly Notes')
+    expect(content).toContain('Revenue increased.')
+  })
+
+  it('keeps OpenDocument paragraphs whole and in document order', async () => {
+    const archive = Buffer.from(
+      zipSync({
+        'content.xml': strToU8(`<?xml version="1.0" encoding="UTF-8"?>
+          <office:document-content
+            xmlns:office="urn:oasis:names:tc:opendocument:xmlns:office:1.0"
+            xmlns:dc="http://purl.org/dc/elements/1.1/"
+            xmlns:table="urn:oasis:names:tc:opendocument:xmlns:table:1.0"
+            xmlns:text="urn:oasis:names:tc:opendocument:xmlns:text:1.0">
+            <office:body>
+              <office:text>
+                <text:h>Summary</text:h>
+                <text:p>Revenue was <text:span>not</text:span><text:s/>down<office:annotation><dc:creator>Ada</dc:creator><text:p>Check this</text:p></office:annotation> in <text:span>March</text:span>.</text:p>
+                <text:list>
+                  <text:list-item><text:p>First risk</text:p></text:list-item>
+                  <text:list-item><text:p>Second risk</text:p></text:list-item>
+                </text:list>
+                <text:h>Costs</text:h>
+                <table:table><table:table-row>
+                  <table:table-cell><text:p>Desk</text:p></table:table-cell>
+                  <table:table-cell><text:p>40</text:p></table:table-cell>
+                </table:table-row></table:table>
+                <text:p>Closing note</text:p>
+              </office:text>
+            </office:body>
+          </office:document-content>`)
+      })
+    )
+    const filePath = await createTempFile('report.odt', archive)
+
+    const content = await new OpenDocumentFileAdapter(filePath, 1024 * 1024).getContent()
+
+    expect(content?.split('\n')).toEqual([
+      'Summary',
+      'Revenue was not down in March.',
+      'Ada',
+      'Check this',
+      'First risk',
+      'Second risk',
+      'Costs',
+      'Desk',
+      '40',
+      'Closing note'
+    ])
+  })
+
+  it('flattens transparent PNG pixels onto white when converting to JPEG', async () => {
+    const pngBuffer = await sharp({
+      create: {
+        width: 16,
+        height: 16,
+        channels: 4,
+        background: { r: 0, g: 0, b: 0, alpha: 0 }
+      }
+    })
+      .png()
+      .toBuffer()
+
+    const filePath = await createTempFile('transparent.png', pngBuffer)
+    const adapter = new ImageFileAdapter(filePath, 1024 * 1024)
+
+    for (const dataUrl of [await adapter.getThumbnail(), await adapter.getLLMContent()]) {
+      expect(dataUrl).toBeDefined()
+      expect(dataUrl!.startsWith('data:image/jpeg;base64,')).toBe(true)
+
+      const jpegBuffer = Buffer.from(dataUrl!.slice('data:image/jpeg;base64,'.length), 'base64')
+      const { data } = await sharp(jpegBuffer).raw().toBuffer({ resolveWithObject: true })
+
+      expect(data[0]).toBeGreaterThan(240)
+      expect(data[1]).toBeGreaterThan(240)
+      expect(data[2]).toBeGreaterThan(240)
+    }
+  })
+
+  describe('Word documents', () => {
+    const xml = (body: string) =>
+      strToU8(`<?xml version="1.0" encoding="UTF-8" standalone="yes"?>${body}`)
+    const makeDocx = async (paragraphs: Array<{ text: string; style?: string }>) => {
+      const body = paragraphs
+        .map(({ text, style }) => {
+          const pPr = style ? `<w:pPr><w:pStyle w:val="${style}"/></w:pPr>` : ''
+          return `<w:p>${pPr}<w:r><w:t>${text}</w:t></w:r></w:p>`
+        })
+        .join('')
+      const files: Record<string, Uint8Array> = {
+        '[Content_Types].xml': xml(
+          '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">' +
+            '<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>' +
+            '<Default Extension="xml" ContentType="application/xml"/>' +
+            '<Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/>' +
+            '<Override PartName="/word/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.styles+xml"/>' +
+            '</Types>'
+        ),
+        '_rels/.rels': xml(
+          '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">' +
+            '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/>' +
+            '</Relationships>'
+        ),
+        'word/_rels/document.xml.rels': xml(
+          '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">' +
+            '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/>' +
+            '</Relationships>'
+        ),
+        'word/styles.xml': xml(
+          '<w:styles xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">' +
+            '<w:style w:type="paragraph" w:styleId="Heading1"><w:name w:val="heading 1"/></w:style>' +
+            '<w:style w:type="paragraph" w:styleId="Heading2"><w:name w:val="heading 2"/></w:style>' +
+            '</w:styles>'
+        ),
+        'word/document.xml': xml(
+          `<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body>${body}</w:body></w:document>`
+        )
+      }
+      const filePath = await createTempFile('sample.docx', Buffer.from(zipSync(files)))
+      return new DocFileAdapter(filePath, 1024 * 1024)
+    }
+
+    it('keeps heading markers on their own pages when text precedes the first heading', async () => {
+      const adapter = await makeDocx([
+        { text: 'Intro paragraph' },
+        { text: 'First Section', style: 'Heading1' },
+        { text: 'Body one' },
+        { text: 'Second Section', style: 'Heading2' },
+        { text: 'Body two' }
+      ])
+
+      const content = await adapter.getLLMContent()
+
+      expect(content).toContain('* **Total Pages:** 3')
+      const pages = content!.split(/### Page \d+/).slice(1)
+      expect(pages).toHaveLength(3)
+      expect(pages[0]).toContain('Intro paragraph')
+      expect(pages[0]).not.toMatch(/^#\s*$/m)
+      expect(pages[1]).toContain('# First Section')
+      expect(pages[1]).toContain('Body one')
+      expect(pages[1]).not.toMatch(/^##\s*$/m)
+      expect(pages[2]).toContain('## Second Section')
+      expect(pages[2]).toContain('Body two')
+    })
+
+    it('splits normally when the document begins with a heading', async () => {
+      const adapter = await makeDocx([
+        { text: 'Opening', style: 'Heading1' },
+        { text: 'Details' },
+        { text: 'Next', style: 'Heading2' },
+        { text: 'More details' }
+      ])
+
+      const content = await adapter.getLLMContent()
+
+      expect(content).toContain('* **Total Pages:** 2')
+      const pages = content!.split(/### Page \d+/).slice(1)
+      expect(pages).toHaveLength(2)
+      expect(pages[0]).toContain('# Opening')
+      expect(pages[0]).toContain('Details')
+      expect(pages[1]).toContain('## Next')
+      expect(pages[1]).toContain('More details')
+    })
+  })
+})

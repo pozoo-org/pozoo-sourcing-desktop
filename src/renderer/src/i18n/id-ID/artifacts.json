@@ -1,0 +1,9 @@
+{
+  "markdownDocument": "Dokumentasi penurunan harga",
+  "htmlDocument": "dokumen HTML",
+  "preview": "Pratinjau",
+  "code": "kode",
+  "sanitizingSvg": "Membersihkan konten SVG...",
+  "svgSanitizationFailed": "Konten SVG gagal verifikasi keamanan",
+  "noSvgContent": "Tidak ada konten SVG yang tersedia"
+}

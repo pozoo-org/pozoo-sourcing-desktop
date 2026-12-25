@@ -1,0 +1,9 @@
+{
+  "markdownDocument": "Markdown 문서",
+  "htmlDocument": "HTML 문서",
+  "preview": "미리보기",
+  "code": "코드",
+  "noSvgContent": "사용 가능한 SVG 콘텐츠가 없습니다",
+  "sanitizingSvg": "SVG 콘텐츠 정리 중...",
+  "svgSanitizationFailed": "SVG 컨텐츠는 보안 검증에 실패했습니다"
+}

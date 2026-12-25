@@ -1,0 +1,50 @@
+name: Build Pozoo Desktop
+
+on:
+  workflow_dispatch:
+    inputs:
+      platform:
+        description: "Target platforms (all, win, mac)"
+        required: false
+        default: "all"
+
+jobs:
+  build-win:
+    if: github.event.inputs.platform == 'all' || github.event.inputs.platform == 'win' || github.event.inputs.platform == ''
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10.34.5
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm run prebuild
+      - run: pnpm run build:win:x64
+      - uses: actions/upload-artifact@v4
+        with:
+          name: pozoo-desktop-windows-x64
+          path: dist/*.exe
+
+  build-mac:
+    if: github.event.inputs.platform == 'all' || github.event.inputs.platform == 'mac' || github.event.inputs.platform == ''
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10.34.5
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm run prebuild
+      - run: pnpm run build:mac:arm64
+      - uses: actions/upload-artifact@v4
+        with:
+          name: pozoo-desktop-macos-arm64
+          path: dist/*.dmg

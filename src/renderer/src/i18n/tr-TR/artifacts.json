@@ -1,0 +1,9 @@
+{
+  "markdownDocument": "Markdown Belgesi",
+  "htmlDocument": "HTML Belgesi",
+  "preview": "Önizleme",
+  "code": "Kod",
+  "sanitizingSvg": "SVG içeriği temizleniyor...",
+  "svgSanitizationFailed": "SVG içeriği güvenlik doğrulamasında başarısız oldu",
+  "noSvgContent": "SVG içeriği mevcut değil"
+}

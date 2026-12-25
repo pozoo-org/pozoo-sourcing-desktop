@@ -1,0 +1,9 @@
+{
+  "markdownDocument": "Markdown ᠮᠠᠲ᠋ᠧᠷᠢᠶᠠᠯ",
+  "htmlDocument": "HTML ᠮᠠᠲ᠋ᠧᠷᠢᠶᠠᠯ",
+  "preview": "ᠤᠷᠢᠳᠴᠢᠯᠠᠨ ᠦᠵᠡᠬᠦ",
+  "code": "ᠺᠣᠳ᠋",
+  "sanitizingSvg": "ᠠᠭᠤᠯᠭ᠎ᠠ ᠶᠢ SVG ᠁",
+  "svgSanitizationFailed": "SVG ᠦᠨ ᠠᠭᠤᠯᠭ᠎ᠠ ᠠᠶᠤᠯ ᠦᠭᠡᠶ ᠶᠢᠨ ᠰᠢᠯᠭᠠᠨ ᠪᠠᠶᠢᠴᠠᠭᠠᠯᠲᠠ ᠳᠤ ᠬᠢᠷᠢ ᠲᠡᠩᠴᠡᠭᠰᠡᠨ ᠦᠭᠡᠶ",
+  "noSvgContent": "ᠶᠢᠨ ᠠᠭᠤᠯᠭ᠎ᠠ SVG ᠦᠭᠡᠢ"
+}

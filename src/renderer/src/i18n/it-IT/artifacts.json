@@ -1,0 +1,9 @@
+{
+  "markdownDocument": "Documento Markdown",
+  "htmlDocument": "Documento HTML",
+  "preview": "Anteprima",
+  "code": "Codice",
+  "sanitizingSvg": "Pulizia del contenuto SVG...",
+  "svgSanitizationFailed": "Il contenuto SVG non ha superato la verifica di sicurezza",
+  "noSvgContent": "Nessun contenuto SVG disponibile"
+}

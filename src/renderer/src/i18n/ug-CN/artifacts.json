@@ -1,0 +1,9 @@
+{
+  "markdownDocument": "Markdown ھۆججىتى",
+  "htmlDocument": "HTML ھۆججىتى",
+  "preview": "ئالدىن كۆرۈش",
+  "code": "كود",
+  "sanitizingSvg": "SVG مەزمۇنى تازىلىنىۋاتىدۇ...",
+  "svgSanitizationFailed": "SVG مەزمۇنى بىخەتەرلىك تەكشۈرۈشىدىن ئۆتمىدى",
+  "noSvgContent": "ئىشلەتكىلى بولىدىغان SVG مەزمۇنى يوق"
+}

@@ -1,0 +1,9 @@
+{
+  "markdownDocument": "Markdown 文檔",
+  "htmlDocument": "HTML 文檔",
+  "preview": "預覽",
+  "code": "代碼",
+  "noSvgContent": "沒有可用的SVG內容",
+  "sanitizingSvg": "正在淨化SVG內容...",
+  "svgSanitizationFailed": "SVG內容未通過安全驗證"
+}
