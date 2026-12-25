@@ -67,9 +67,12 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           RELEASE_TAG: ${{ needs.prepare-release.outputs.tag }}
         run: |
-          $files = Get-ChildItem -Path dist -Filter *.exe | Select-Object -ExpandProperty FullName
-          if (-not $files) { throw "No Windows .exe installer found in dist/" }
-          gh release upload "$env:RELEASE_TAG" @files --repo "${{ github.repository }}" --clobber
+          $files = @(Get-ChildItem -Path dist -Filter *.exe)
+          if ($files.Count -eq 0) { throw "No Windows .exe installer found in dist/" }
+          foreach ($f in $files) {
+            Write-Host "Uploading $($f.Name) ($([Math]::Round($f.Length / 1MB, 1)) MB)..."
+            gh release upload "$env:RELEASE_TAG" "$($f.FullName)" --repo "${{ github.repository }}" --clobber
+          }
 
   build-mac:
     needs: prepare-release
