@@ -1,6 +1,6 @@
 {
   "name": "pozoo-desktop",
-  "version": "0.1.0",
+  "version": "1.0.0",
   "description": "Pozoo Desktop — AI Global Factory Sourcing Client with Pre-Installed Pozoo MCP & Built-in WhatsApp",
   "main": "./out/main/index.js",
   "author": "Pozoo (derived from ThinkInAIXYZ/deepchat, Apache-2.0)",

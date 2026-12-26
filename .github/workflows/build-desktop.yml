@@ -10,7 +10,7 @@ on:
       release_tag:
         description: "GitHub Release tag for installers"
         required: false
-        default: "v0.1.0"
+        default: "v1.0.0"
 
 permissions:
   contents: write
@@ -27,14 +27,14 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           INPUT_TAG: ${{ github.event.inputs.release_tag }}
         run: |
-          TAG="${INPUT_TAG:-v0.1.0}"
+          TAG="${INPUT_TAG:-v1.0.0}"
           echo "value=$TAG" >> "$GITHUB_OUTPUT"
           if ! gh release view "$TAG" --repo "${{ github.repository }}" >/dev/null 2>&1; then
             gh release create "$TAG" \
               --repo "${{ github.repository }}" \
               --title "Pozoo Desktop $TAG" \
-              --notes "Pozoo Desktop installers for Windows (x64) and macOS (Apple Silicon arm64). Pre-connected to Pozoo Global Sourcing MCP with integrated WhatsApp split-pane." \
-              --prerelease
+              --notes "Pozoo Desktop $TAG official release for Windows (x64) and macOS (Apple Silicon arm64). Includes built-in Pozoo Global Sourcing MCP (with automatic endpoint migration), local knowledge base, and integrated WhatsApp split-pane." \
+              --latest
           fi
 
   build-win:
