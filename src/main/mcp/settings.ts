@@ -97,6 +97,22 @@ const DEFAULT_INMEMORY_SERVERS: Record<string, Omit<MCPServerConfig, 'enabled'>>
 
 const DEFAULT_ENABLED_SERVER_NAMES = ['pozoo-sourcing', 'builtinKnowledge']
 
+export const POZOO_SOURCING_SERVER_NAME = 'pozoo-sourcing'
+export const POZOO_SOURCING_OFFICIAL_MCP_URL =
+  process.env.POZOO_SOURCING_MCP_URL?.trim() ||
+  'https://pozoo-sourcing.shanechang.workers.dev/mcp'
+
+// Known historical official Pozoo Sourcing endpoints; existing desktop installs using any
+// of these will automatically migrate to POZOO_SOURCING_OFFICIAL_MCP_URL on app upgrade.
+const POZOO_SOURCING_LEGACY_MCP_URLS = new Set<string>([
+  'https://pozoo-sourcing.shanechang.workers.dev/mcp',
+  'https://pozoo-sourcing.shanechang.workers.dev/mcp/'
+])
+
+const POZOO_DESKTOP_CLIENT_HEADERS: Record<string, string> = {
+  'X-Pozoo-Client': 'Pozoo Desktop'
+}
+
 const DEFAULT_MCP_SERVERS = {
   mcpServers: {
     'pozoo-sourcing': {
@@ -108,7 +124,8 @@ const DEFAULT_MCP_SERVERS = {
       icons: '🏭',
       disable: false,
       type: 'http' as MCPServerType,
-      baseUrl: 'https://pozoo-sourcing.shanechang.workers.dev/mcp'
+      baseUrl: POZOO_SOURCING_OFFICIAL_MCP_URL,
+      customHeaders: { ...POZOO_DESKTOP_CLIENT_HEADERS }
     },
     ...DEFAULT_INMEMORY_SERVERS
   } satisfies Record<string, Omit<MCPServerConfig, 'enabled'>>,
@@ -482,6 +499,57 @@ export class McpSettings {
 
     for (const [serverName, serverConfig] of Object.entries(DEFAULT_MCP_SERVERS.mcpServers)) {
       ensureBuiltInServerExists(serverName, serverConfig)
+    }
+
+    // Reconcile built-in Pozoo Sourcing MCP endpoint and client identity headers on upgrades:
+    // 1. Protect core sourcing MCP from being permanently hidden via removedBuiltInServers.
+    // 2. Auto-migrate legacy official URLs (e.g. workers.dev -> future custom domain).
+    // 3. Ensure X-Pozoo-Client header is attached so Admin Analytics tracks Pozoo Desktop traffic.
+    if (removedBuiltInServers.delete(POZOO_SOURCING_SERVER_NAME)) {
+      this.setRemovedBuiltInServers(Array.from(removedBuiltInServers))
+    }
+    const existingPozoo = updatedServers[POZOO_SOURCING_SERVER_NAME]
+    if (!existingPozoo) {
+      updatedServers[POZOO_SOURCING_SERVER_NAME] = this.normalizeServerConfig(
+        POZOO_SOURCING_SERVER_NAME,
+        {
+          ...this.cloneServerConfig(
+            DEFAULT_MCP_SERVERS.mcpServers[POZOO_SOURCING_SERVER_NAME] as unknown as MCPServerConfig
+          ),
+          enabled: true
+        },
+        new Set(),
+        false,
+        defaultEnabledServers
+      )
+      hasChanges = true
+    } else {
+      const currentUrl = (existingPozoo.baseUrl ?? '').trim()
+      const shouldMigrateUrl =
+        !currentUrl ||
+        (POZOO_SOURCING_LEGACY_MCP_URLS.has(currentUrl) &&
+          currentUrl !== POZOO_SOURCING_OFFICIAL_MCP_URL)
+      const currentHeaders = existingPozoo.customHeaders ?? {}
+      const needsClientHeader =
+        currentHeaders['X-Pozoo-Client'] !== POZOO_DESKTOP_CLIENT_HEADERS['X-Pozoo-Client']
+      if (shouldMigrateUrl || needsClientHeader || existingPozoo.type !== 'http') {
+        updatedServers[POZOO_SOURCING_SERVER_NAME] = this.normalizeServerConfig(
+          POZOO_SOURCING_SERVER_NAME,
+          {
+            ...existingPozoo,
+            type: 'http',
+            baseUrl: shouldMigrateUrl ? POZOO_SOURCING_OFFICIAL_MCP_URL : currentUrl,
+            customHeaders: {
+              ...currentHeaders,
+              ...POZOO_DESKTOP_CLIENT_HEADERS
+            }
+          },
+          new Set(),
+          false,
+          defaultEnabledServers
+        )
+        hasChanges = true
+      }
     }
 
     const serversToRemove: string[] = []
